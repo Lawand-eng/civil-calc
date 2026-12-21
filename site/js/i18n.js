@@ -84,7 +84,7 @@ ckb: {
   beta: 'تاقیکاری', beta_t: 'ئەمە وەشانی تاقیکارییە: ژمارەکان خەمڵاندنی گشتین و هێشتا بە خانووی ڕاستەقینە بەراورد نەکراون. بۆچوونت بنێرە!',
   fb_btn: '💬 بۆچوون', fb_title: '💬 بۆچوون و پێشنیار', fb_intro: 'هەڵەیەکت بینی؟ ژمارەیەک لە ڕاستییەوە دوورە؟ پێشنیارێکت هەیە؟ بۆمانی بنووسە — پوختەی پڕۆژەکەت لەگەڵیدا دەنێردرێت.',
   fb_name: 'ناو (ئارەزوومەندانە)', fb_msg: 'نامەکەت', fb_send: 'ناردن', fb_wa: 'ناردن بە واتساپ', fb_close: 'داخستن',
-  fb_thanks: '✓ سوپاس! نامەکەت گەیشت.', fb_fail: 'نامەکە نەنێردرا. تکایە دواتر هەوڵ بدەرەوە.', fb_empty: 'تکایە نامەکەت بنووسە.', fb_sending: 'دەنێردرێت…',
+  fb_thanks: '✓ سوپاس! نامەکەت گەیشت.', fb_fail: 'نامەکە نەنێردرا. تکایە دواتر هەوڵ بدەرەوە.', fb_empty: 'تکایە نامەکەت بنووسە.', fb_sending: 'دەنێردرێت…', fb_gh_note: 'کە «ناردن» دابگریت، پەڕەیەکی GitHub دەکرێتەوە و نامەکەت تێیدا نووسراوە. بۆ ناردنی، ئەکاونتی GitHub پێویستە.',
 },
 en: {
   _name: 'English', _dir: 'ltr',
@@ -168,7 +168,7 @@ en: {
   beta: 'Beta', beta_t: 'This is a beta: figures are general estimates, not yet checked against real houses. Send us your feedback!',
   fb_btn: '💬 Feedback', fb_title: '💬 Feedback & suggestions', fb_intro: 'Found a mistake? A number far from reality? An idea? Write to us — a summary of your project is attached.',
   fb_name: 'Name (optional)', fb_msg: 'Your message', fb_send: 'Send', fb_wa: 'Send via WhatsApp', fb_close: 'Close',
-  fb_thanks: '✓ Thank you! Your message was received.', fb_fail: 'The message could not be sent. Please try again later.', fb_empty: 'Please write your message.', fb_sending: 'Sending…',
+  fb_thanks: '✓ Thank you! Your message was received.', fb_fail: 'The message could not be sent. Please try again later.', fb_empty: 'Please write your message.', fb_sending: 'Sending…', fb_gh_note: 'Pressing “Send” opens a GitHub page with your message filled in. Sending it needs a GitHub account.',
 },
 ar: {
   _name: 'العربية', _dir: 'rtl',
@@ -252,7 +252,7 @@ ar: {
   beta: 'تجريبي', beta_t: 'هذه نسخة تجريبية: الأرقام تقديرات عامة ولم تُقارن بعد بمنازل حقيقية. أرسل لنا رأيك!',
   fb_btn: '💬 رأيك', fb_title: '💬 الآراء والاقتراحات', fb_intro: 'وجدت خطأ؟ رقماً بعيداً عن الواقع؟ فكرة؟ اكتب لنا — يُرفق ملخص مشروعك.',
   fb_name: 'الاسم (اختياري)', fb_msg: 'رسالتك', fb_send: 'إرسال', fb_wa: 'إرسال عبر واتساب', fb_close: 'إغلاق',
-  fb_thanks: '✓ شكراً! وصلت رسالتك.', fb_fail: 'تعذّر إرسال الرسالة. حاول لاحقاً.', fb_empty: 'يرجى كتابة رسالتك.', fb_sending: 'جارٍ الإرسال…',
+  fb_thanks: '✓ شكراً! وصلت رسالتك.', fb_fail: 'تعذّر إرسال الرسالة. حاول لاحقاً.', fb_empty: 'يرجى كتابة رسالتك.', fb_sending: 'جارٍ الإرسال…', fb_gh_note: 'عند الضغط على «إرسال» تُفتح صفحة GitHub وفيها رسالتك. يتطلب الإرسال حساباً على GitHub.',
 },
 };
 

@@ -1,7 +1,7 @@
 /* Service worker: lets the site open without internet after the first visit.
    Own files: network first (so updates show up), cached copy when offline.
    three.js and the font from their CDNs: cached on first use, then served from the cache. */
-const CACHE = 'civil-calc-v6';
+const CACHE = 'civil-calc-v7';
 const CORE = ['./', 'index.html', 'css/style.css', 'js/config.js', 'js/i18n.js', 'js/geometry.js', 'js/estimate.js', 'js/app.js', 'js/viewer3d.js',
               'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'og-image.jpg'];
 

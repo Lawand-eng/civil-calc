@@ -450,8 +450,10 @@ const fbSummary = () => {
   const cost = document.querySelector('.stat.money .v')?.innerText || '';
   return `${$('projName').value || '-'} | ${geo} | ${cost} | ${LANG}`;
 };
+// Netlify Forms only exist on Netlify; elsewhere (GitHub Pages, a file) feedback becomes a prefilled GitHub issue
+const onNetlify = () => /netlify\.app$/.test(location.hostname);
 function openFeedback(){
-  $('fbStatus').textContent = ''; $('fbWa').hidden = !CONFIG.whatsapp;
+  $('fbStatus').textContent = onNetlify() ? '' : t('fb_gh_note'); $('fbWa').hidden = !CONFIG.whatsapp;
   $('fb').hidden = false; $('fbMsg').focus();
 }
 $('fbBtn').onclick = openFeedback;
@@ -462,6 +464,13 @@ $('fbForm').addEventListener('submit', async e => {
   e.preventDefault();
   if (!$('fbMsg').value.trim()){ $('fbStatus').textContent = t('fb_empty'); return; }
   $('fbProject').value = fbSummary();
+  if (!onNetlify() && CONFIG.githubRepo){
+    const name = e.target.elements.name.value.trim(), msg = $('fbMsg').value.trim();
+    const body = `${msg}\n\n---\n${name ? name + ' · ' : ''}${fbSummary()}`;
+    const title = msg.split('\n')[0].slice(0, 70);
+    window.open(`https://github.com/${CONFIG.githubRepo}/issues/new?labels=feedback&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`, '_blank', 'noopener');
+    return;
+  }
   $('fbSend').disabled = true; $('fbStatus').textContent = t('fb_sending');
   try {
     const res = await fetch('/', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
