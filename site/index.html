@@ -6,6 +6,16 @@
 <title>خەمڵێنەری کەرەستەی بیناسازی</title>
 <meta name="description" content="Building materials estimator with a realistic 3D view — concrete, rebar, blocks, gypsum, cost and schedule.">
 <meta name="theme-color" content="#0d1218">
+<!-- link preview (WhatsApp, Facebook, Telegram, X). When the site has its final address,
+     make og:image and og:url full addresses, e.g. https://khanoo-calc.netlify.app/og-image.jpg -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="خەمڵێنەری کەرەستەی بیناسازی — Building Materials Estimator">
+<meta property="og:description" content="خانووەکەت بکێشە، بە 3D بیبینە و بزانە چەند کۆنکرێت، شیش، بلۆک و گەچی دەوێت و چەندی تێدەچێت — بە دینار و دۆلار.">
+<meta property="og:image" content="og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ckb_IQ">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -23,7 +33,7 @@
 <header>
   <div class="logo">🏗️</div>
   <div>
-    <h1 data-i18n="app_title">خەمڵێنەری کەرەستەی بیناسازی</h1>
+    <h1><span data-i18n="app_title">خەمڵێنەری کەرەستەی بیناسازی</span> <button type="button" class="beta" id="betaBtn" data-i18n="beta" data-i18n-title="beta_t"></button></h1>
     <p data-i18n="app_sub"></p>
   </div>
   <div class="hdr-tools">
@@ -32,9 +42,31 @@
       <option value="en">English</option>
       <option value="ar">العربية</option>
     </select>
+    <button type="button" class="btn alt" id="fbBtn" data-i18n="fb_btn"></button>
     <button type="button" class="btn alt" id="helpBtn" data-i18n="help"></button>
   </div>
 </header>
+
+<!-- feedback: posted to Netlify Forms (the static form here is what Netlify detects), or sent by WhatsApp -->
+<div class="modal" id="fb" hidden>
+  <div class="mcard">
+    <h2 data-i18n="fb_title"></h2>
+    <p class="hint" data-i18n="fb_intro"></p>
+    <form id="fbForm" name="feedback" method="POST" data-netlify="true" netlify-honeypot="bot-field">
+      <input type="hidden" name="form-name" value="feedback">
+      <p hidden><input name="bot-field"></p>
+      <input type="hidden" name="project" id="fbProject">
+      <label><span data-i18n="fb_name"></span><input name="name" type="text" maxlength="80"></label>
+      <label style="margin-top:8px;display:block"><span data-i18n="fb_msg"></span><textarea name="message" id="fbMsg" rows="5" maxlength="3000"></textarea></label>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" type="submit" id="fbSend" data-i18n="fb_send"></button>
+        <button class="btn alt wa" type="button" id="fbWa" data-i18n="fb_wa" hidden></button>
+        <button class="btn alt" type="button" id="fbClose" data-i18n="fb_close"></button>
+      </div>
+      <p class="hint" id="fbStatus" aria-live="polite"></p>
+    </form>
+  </div>
+</div>
 
 <div class="modal" id="intro" hidden>
   <div class="mcard">
@@ -235,6 +267,7 @@
   </section>
 </main>
 
+<script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/geometry.js"></script>
 <script src="js/estimate.js"></script>

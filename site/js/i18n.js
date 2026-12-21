@@ -81,6 +81,10 @@ ckb: {
   rep_title: 'ڕاپۆرتی خەمڵاندنی کەرەستەی بیناسازی', rep_owner: 'خاوەن', rep_date: 'بەروار',
   share_copied: 'لینکەکە کۆپی کرا. هەر کەسێک بیکاتەوە، کۆپییەکی ئەم پڕۆژەیەی بۆ دەکرێتەوە.',
   share_prompt: 'ئەم لینکە کۆپی بکە:', share_noimg: 'وێنەی خەریتەکە لە لینکەکەدا نییە.', shared_open: 'پڕۆژەیەکی هاوبەشکراو کرایەوە: «{n}»',
+  beta: 'تاقیکاری', beta_t: 'ئەمە وەشانی تاقیکارییە: ژمارەکان خەمڵاندنی گشتین و هێشتا بە خانووی ڕاستەقینە بەراورد نەکراون. بۆچوونت بنێرە!',
+  fb_btn: '💬 بۆچوون', fb_title: '💬 بۆچوون و پێشنیار', fb_intro: 'هەڵەیەکت بینی؟ ژمارەیەک لە ڕاستییەوە دوورە؟ پێشنیارێکت هەیە؟ بۆمانی بنووسە — پوختەی پڕۆژەکەت لەگەڵیدا دەنێردرێت.',
+  fb_name: 'ناو (ئارەزوومەندانە)', fb_msg: 'نامەکەت', fb_send: 'ناردن', fb_wa: 'ناردن بە واتساپ', fb_close: 'داخستن',
+  fb_thanks: '✓ سوپاس! نامەکەت گەیشت.', fb_fail: 'نامەکە نەنێردرا. تکایە دواتر هەوڵ بدەرەوە.', fb_empty: 'تکایە نامەکەت بنووسە.', fb_sending: 'دەنێردرێت…',
 },
 en: {
   _name: 'English', _dir: 'ltr',
@@ -161,6 +165,10 @@ en: {
   rep_title: 'Building materials estimate', rep_owner: 'Owner', rep_date: 'Date',
   share_copied: 'Link copied. Anyone who opens it gets a copy of this project.',
   share_prompt: 'Copy this link:', share_noimg: 'The plan picture is not included in the link.', shared_open: 'Opened a shared project: “{n}”',
+  beta: 'Beta', beta_t: 'This is a beta: figures are general estimates, not yet checked against real houses. Send us your feedback!',
+  fb_btn: '💬 Feedback', fb_title: '💬 Feedback & suggestions', fb_intro: 'Found a mistake? A number far from reality? An idea? Write to us — a summary of your project is attached.',
+  fb_name: 'Name (optional)', fb_msg: 'Your message', fb_send: 'Send', fb_wa: 'Send via WhatsApp', fb_close: 'Close',
+  fb_thanks: '✓ Thank you! Your message was received.', fb_fail: 'The message could not be sent. Please try again later.', fb_empty: 'Please write your message.', fb_sending: 'Sending…',
 },
 ar: {
   _name: 'العربية', _dir: 'rtl',
@@ -241,6 +249,10 @@ ar: {
   rep_title: 'تقرير تقدير مواد البناء', rep_owner: 'المالك', rep_date: 'التاريخ',
   share_copied: 'تم نسخ الرابط. من يفتحه يحصل على نسخة من هذا المشروع.',
   share_prompt: 'انسخ هذا الرابط:', share_noimg: 'صورة المخطط غير مضمّنة في الرابط.', shared_open: 'تم فتح مشروع مُشارك: «{n}»',
+  beta: 'تجريبي', beta_t: 'هذه نسخة تجريبية: الأرقام تقديرات عامة ولم تُقارن بعد بمنازل حقيقية. أرسل لنا رأيك!',
+  fb_btn: '💬 رأيك', fb_title: '💬 الآراء والاقتراحات', fb_intro: 'وجدت خطأ؟ رقماً بعيداً عن الواقع؟ فكرة؟ اكتب لنا — يُرفق ملخص مشروعك.',
+  fb_name: 'الاسم (اختياري)', fb_msg: 'رسالتك', fb_send: 'إرسال', fb_wa: 'إرسال عبر واتساب', fb_close: 'إغلاق',
+  fb_thanks: '✓ شكراً! وصلت رسالتك.', fb_fail: 'تعذّر إرسال الرسالة. حاول لاحقاً.', fb_empty: 'يرجى كتابة رسالتك.', fb_sending: 'جارٍ الإرسال…',
 },
 };
 

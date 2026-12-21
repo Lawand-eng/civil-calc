@@ -444,6 +444,39 @@ $('pShare').onclick = async () => {
   catch (e) { prompt(t('share_prompt'), url); }
 };
 
+/* ---------------- feedback ---------------- */
+const fbSummary = () => {
+  const geo = document.querySelector('#results .geo')?.innerText.replace(/\s+/g, ' ').trim() || '';
+  const cost = document.querySelector('.stat.money .v')?.innerText || '';
+  return `${$('projName').value || '-'} | ${geo} | ${cost} | ${LANG}`;
+};
+function openFeedback(){
+  $('fbStatus').textContent = ''; $('fbWa').hidden = !CONFIG.whatsapp;
+  $('fb').hidden = false; $('fbMsg').focus();
+}
+$('fbBtn').onclick = openFeedback;
+$('betaBtn').onclick = openFeedback;
+$('fbClose').onclick = () => $('fb').hidden = true;
+$('fb').addEventListener('click', e => { if (e.target.id === 'fb') $('fb').hidden = true; });
+$('fbForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!$('fbMsg').value.trim()){ $('fbStatus').textContent = t('fb_empty'); return; }
+  $('fbProject').value = fbSummary();
+  $('fbSend').disabled = true; $('fbStatus').textContent = t('fb_sending');
+  try {
+    const res = await fetch('/', {method: 'POST', headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                                  body: new URLSearchParams(new FormData(e.target)).toString()});
+    if (!res.ok) throw new Error(res.status);
+    $('fbStatus').textContent = t('fb_thanks'); e.target.reset();
+    setTimeout(() => $('fb').hidden = true, 1800);
+  } catch (err) { $('fbStatus').textContent = t('fb_fail'); }
+  finally { $('fbSend').disabled = false; }
+});
+$('fbWa').onclick = () => {
+  const text = `${$('fbMsg').value.trim()}\n\n— ${fbSummary()}`;
+  window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(text)}`, '_blank', 'noopener');
+};
+
 /* ---------------- language ---------------- */
 $('langSel').value = LANG;
 $('langSel').onchange = e => setLang(e.target.value);

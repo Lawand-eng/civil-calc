@@ -1,9 +1,9 @@
 /* Service worker: lets the site open without internet after the first visit.
    Own files: network first (so updates show up), cached copy when offline.
    three.js and the font from their CDNs: cached on first use, then served from the cache. */
-const CACHE = 'civil-calc-v5';
-const CORE = ['./', 'index.html', 'css/style.css', 'js/i18n.js', 'js/geometry.js', 'js/estimate.js', 'js/app.js', 'js/viewer3d.js',
-              'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'civil-calc-v6';
+const CORE = ['./', 'index.html', 'css/style.css', 'js/config.js', 'js/i18n.js', 'js/geometry.js', 'js/estimate.js', 'js/app.js', 'js/viewer3d.js',
+              'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'og-image.jpg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
