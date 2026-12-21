@@ -29,10 +29,17 @@ Kurdish (Sorani), English and Arabic.
 Open `tests/index.html` in a browser (a double-clicked file works). The page title shows `PASS n/n` or `FAIL`.
 Run it after every change to `geometry.js` or `estimate.js`.
 
-## Publish (Netlify)
+## Publish
 
-Drag the **`site`** folder (not the whole project — it contains `.git`) onto the site's **Deploys** page.
-When you change `site/sw.js`'s file list, bump `CACHE` (e.g. `civil-calc-v4`) so visitors get the new files.
+**GitHub Pages (live):** <https://lawand-eng.github.io/civil-calc/>
+Every push to `main` republishes `site/` automatically (`.github/workflows/pages.yml`). Feedback from the site
+arrives as GitHub issues labelled `feedback`.
+
+**Netlify (alternative):** drag the **`site`** folder (not the whole project — it contains `.git`) onto the site's
+**Deploys** page. There the feedback form uses Netlify Forms instead (turn on form detection).
+
+When you change files the site caches, bump `CACHE` in `site/sw.js` (e.g. `civil-calc-v8`) so visitors get the new files.
+If the site moves to another address, update `og:url` / `og:image` in `site/index.html`.
 
 ## Calibrating with real houses
 
