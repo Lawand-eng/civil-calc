@@ -52,6 +52,36 @@
   .rooms li input.sz{width:54px;padding:3px 4px;text-align:center;direction:ltr}
   .imgbar{display:grid;grid-template-columns:auto 1fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px}
   .imgbar input[type=range]{padding:0;height:34px;accent-color:var(--accent)}
+  /* projects bar */
+  .projbar{display:flex;gap:4px;align-items:center;margin-bottom:12px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+  .projbar select{flex:1;margin:0;min-width:0}
+  .projbar button,.projbar label{border:0;background:transparent;color:var(--ink);width:34px;height:34px;border-radius:8px;cursor:pointer;display:grid;place-items:center;font-size:1rem}
+  .projbar button:hover:not(:disabled),.projbar label:hover{background:var(--bg2)}
+  .projbar button:disabled{opacity:.3;cursor:default}
+  .projbar .sep{width:1px;height:22px;background:var(--line);margin:0 2px}
+  /* floors + templates */
+  .tpls{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:.82rem;color:var(--muted);margin-bottom:10px}
+  .tpls .btn{padding:5px 10px;font-size:.82rem}
+  .ftabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:4px}
+  .ftabs button{border:1px solid var(--line);background:var(--bg2);color:var(--muted);padding:6px 12px;border-radius:9px;font:inherit;font-size:.85rem;cursor:pointer}
+  .ftabs button.on{background:var(--accent2);border-color:var(--accent2);color:#04121a;font-weight:700}
+  .ftabs small{opacity:.7}
+  /* result tabs */
+  .rtabs{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+  .rtab{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:9px 16px;border-radius:12px;font:inherit;cursor:pointer}
+  .rtab.on{background:var(--accent);border-color:var(--accent);color:#1a0f05;font-weight:700}
+  .rpanel{display:none} .rpanel.on{display:block}
+  /* first-visit guide */
+  .helpbtn{margin-inline-start:auto;white-space:nowrap}
+  .modal{position:fixed;inset:0;z-index:100;background:rgba(5,8,12,.72);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
+  .modal[hidden]{display:none}
+  .mcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+  .mcard h2{margin:0 0 8px}
+  .mcard ol{padding-inline-start:20px;line-height:1.9;font-size:.92rem}
+  .tplgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tplgrid button{border:1px solid var(--line);background:var(--bg2);color:var(--ink);border-radius:12px;padding:12px;font:inherit;cursor:pointer;text-align:center;display:grid;gap:2px}
+  .tplgrid button:hover{border-color:var(--accent)}
+  .tplgrid small{color:var(--muted)}
   /* full-screen plan editor */
   .planFull #planBox{position:fixed;inset:0;z-index:50;background:var(--bg);padding:16px 24px;overflow:auto}
   .planFull #plan{max-height:68vh;width:auto;max-width:100%;display:block;margin:auto}
@@ -156,6 +186,7 @@
     #printHead h1{margin:0;font-size:1.5rem} #printHead p{margin:2px 0 10px;color:#555}
     #printHead img{width:100%;border-radius:10px;border:1px solid #ccc}
     .gantt .track{background:#eee} .note{color:#333;background:#fff8ec}
+    .rpanel{display:block!important} .modal{display:none!important}
   }
 </style>
 </head>
@@ -166,12 +197,44 @@
     <h1>خەمڵێنەری کەرەستەی بیناسازی</h1>
     <p>قەبارەی خانووەکەت بنووسە یان خەریتەکەی بکێشە — بە 3D دەیبینیت و بڕی کۆنکرێت، شیش، بلۆک، گەچ و تێچووی دەزانیت.</p>
   </div>
+  <button type="button" class="btn alt helpbtn" id="helpBtn" title="ڕێنمایی">❔ ڕێنمایی</button>
 </header>
+
+<div class="modal" id="intro" hidden>
+  <div class="mcard">
+    <h2>👋 بەخێربێیت</h2>
+    <ol>
+      <li><b>خانووەکەت دیاری بکە:</b> قەبارەی خێرا، کێشانی خەریتە (دەتوانیت وێنەی خەریتەکەت بار بکەیت)، یان نموونەیەکی ئامادە.</li>
+      <li><b>ڕێکی بخە:</b> ژمارەی نهۆم، جۆری سەقف و بناغە، و نرخی ناوچەکەی خۆت.</li>
+      <li><b>ئەنجام:</b> 3D، بڕی کەرەستە، تێچوو، خشتەی کات و ڕاپۆرتی PDF.</li>
+    </ol>
+    <p>بە نموونەیەکی ئامادە دەست پێ بکە:</p>
+    <div class="tplgrid">
+      <button type="button" data-tpl="100"><b>100 م²</b><small>2 ژوور، هۆڵ، چێشتخانە</small></button>
+      <button type="button" data-tpl="150"><b>150 م²</b><small>3 ژوور، هۆڵ، میوان</small></button>
+      <button type="button" data-tpl="200"><b>200 م²</b><small>3 ژوور، 2 حەمام، کۆگا</small></button>
+      <button type="button" data-tpl="250"><b>250 م²</b><small>3 ژوور، ژووری کار، کۆگا</small></button>
+    </div>
+    <button type="button" class="btn alt" id="introSkip" style="width:100%;margin-top:12px">خۆم دەست پێ دەکەم</button>
+  </div>
+</div>
 
 <main>
   <!-- ============ INPUTS ============ -->
   <section class="inputs">
     <div class="card">
+      <div class="projbar">
+        <select id="projSel" title="پڕۆژەکانت"></select>
+        <button type="button" id="pNew" title="پڕۆژەی نوێ">＋</button>
+        <button type="button" id="pDup" title="کۆپیکردنی ئەم پڕۆژەیە">⧉</button>
+        <button type="button" id="pExp" title="پاشەکەوتکردن وەک پەڕگە (بۆ ناردن یان پاراستن)">⬇</button>
+        <label title="کردنەوەی پەڕگەی پڕۆژە">⬆<input type="file" id="pImp" accept=".json,application/json" hidden></label>
+        <button type="button" id="pDel" title="سڕینەوەی ئەم پڕۆژەیە">🗑</button>
+        <span class="sep"></span>
+        <button type="button" id="uUndo" title="گەڕانەوە (Ctrl+Z)" disabled>↶</button>
+        <button type="button" id="uRedo" title="دووبارەکردنەوە (Ctrl+Y)" disabled>↷</button>
+      </div>
+      <p class="hint" id="saveWarn" hidden style="color:#ff8a80">⚠ پاشەکەوت نەکرا: شوێنی وێبگەڕەکە پڕە. وێنەی خەریتەکە لاببە یان پڕۆژەیەکی کۆن بسڕەوە.</p>
       <div class="grid2" style="margin-bottom:14px">
         <label>ناوی پڕۆژە<input id="projName" type="text" placeholder="بۆ نموونە: خانووی ئازادی"></label>
         <label>ناوی خاوەن<input id="owner" type="text"></label>
@@ -191,7 +254,15 @@
       </div>
 
       <div id="planBox" hidden>
-        <p class="hint">لەسەر تۆڕەکە ڕابکێشە بۆ کێشانی ژوور (هەر چوارگۆشەیەک ٠.٥ م). دیواری هاوبەشی دوو ژوور یەکجار حساب دەکرێت.</p>
+        <div class="tpls">نموونەی ئامادە:
+          <button type="button" class="btn alt" onclick="loadTemplate(100)">100 م²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(150)">150 م²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(200)">200 م²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(250)">250 م²</button>
+        </div>
+        <div class="ftabs" id="fTabs"></div>
+        <p class="hint" id="sameWrap" hidden><label style="display:inline"><input type="checkbox" id="sameBelow">ئەم نهۆمە وەک نهۆمی خوارەوەیە</label> — هەر دەستکارییەک بکەیت، نەخشەیەکی جیای بۆ دروست دەبێت.</p>
+        <p class="hint">لەسەر تۆڕەکە ڕابکێشە بۆ کێشانی ژوور (هەر چوارگۆشەیەک ٠.٥ م). دیواری هاوبەشی دوو ژوور یەکجار حساب دەکرێت. هێڵی پچڕپچڕ نەهۆمی خوارەوەیە.</p>
         <div class="imgbar">
           <label class="btn alt" style="cursor:pointer;margin:0">📷 وێنەی خەریتە<input id="planImg" type="file" accept="image/*" hidden></label>
           <label>پانی ڕاستەقینەی وێنەکە (م)<input id="imgW" type="number" value="15" step="0.5" min="1"></label>
@@ -208,8 +279,7 @@
         </div>
         <ul class="rooms" id="roomList"></ul>
         <div class="row">
-          <button class="btn alt" onclick="loadSample()">نموونەی خەریتە</button>
-          <button class="btn warn" onclick="if(confirm('هەموو ژوورەکان بسڕدرێنەوە؟')){rooms=[];sel=-1;drawPlan();renderRoomList();calc()}">سڕینەوەی هەموو</button>
+          <button class="btn warn" type="button" onclick="clearFloor()">سڕینەوەی ژوورەکانی ئەم نهۆمە</button>
         </div>
       </div>
 
@@ -324,11 +394,67 @@
 const $ = id => document.getElementById(id);
 const v = id => parseFloat($(id).value) || 0;
 const f = (x, d = 0) => Number(x).toLocaleString('en-US', {maximumFractionDigits: d, minimumFractionDigits: d});
+const clone = o => JSON.parse(JSON.stringify(o));
 
 let mode = 'quick';
-let rooms = [];   // in units of 0.5 m: {x,y,w,h,name}
+let plans = [[]];     // plans[f] = rooms of floor f (units of 0.5 m: {x,y,w,h,name}); null = same as the floor below
+let curF = 0;         // floor being edited
+let rooms = plans[0];
 let sel = -1;
 const U = 0.5, PX = 20, GW = 30, GH = 20, M = 10; // px per metre, grid metres, margin px
+
+/* ---------------- ready-made houses ---------------- */
+const TEMPLATES = {
+  100: [ {x:0,y:0,w:10,h:10,name:'هۆڵ'}, {x:10,y:0,w:10,h:6,name:'چێشتخانە'}, {x:10,y:6,w:5,h:4,name:'حەمام'}, {x:15,y:6,w:5,h:4,name:'تەوالێت'},
+         {x:0,y:10,w:8,h:10,name:'ژووری نووستن'}, {x:8,y:10,w:4,h:10,name:'ڕاڕەو'}, {x:12,y:10,w:8,h:10,name:'ژووری منداڵ'} ],
+  150: [ {x:0,y:0,w:10,h:10,name:'هۆڵ'}, {x:10,y:0,w:8,h:8,name:'ژووری نووستن'}, {x:18,y:0,w:12,h:8,name:'ژووری میوان'}, {x:10,y:8,w:8,h:12,name:'چێشتخانە'},
+         {x:0,y:10,w:10,h:10,name:'ژووری منداڵ'}, {x:18,y:8,w:6,h:6,name:'حەمام'}, {x:24,y:8,w:6,h:6,name:'تەوالێت'}, {x:18,y:14,w:12,h:6,name:'ڕاڕەو'} ],
+  200: [ {x:0,y:0,w:12,h:10,name:'ژووری میوان'}, {x:12,y:0,w:12,h:10,name:'هۆڵ'}, {x:24,y:0,w:8,h:10,name:'چێشتخانە'}, {x:32,y:0,w:4,h:6,name:'حەمام'},
+         {x:36,y:0,w:4,h:6,name:'تەوالێت'}, {x:32,y:6,w:8,h:4,name:'کۆگا'}, {x:0,y:10,w:10,h:10,name:'ژووری نووستن'}, {x:10,y:10,w:4,h:10,name:'ڕاڕەو'},
+         {x:14,y:10,w:10,h:10,name:'ژووری منداڵ'}, {x:24,y:10,w:8,h:10,name:'ژووری منداڵ ٢'}, {x:32,y:10,w:8,h:10,name:'حەمامی گەورە'} ],
+  250: [ {x:0,y:0,w:14,h:12,name:'ژووری میوان'}, {x:14,y:0,w:14,h:12,name:'هۆڵ'}, {x:28,y:0,w:12,h:12,name:'چێشتخانە'},
+         {x:0,y:12,w:10,h:13,name:'ژووری نووستن'}, {x:10,y:12,w:4,h:13,name:'ڕاڕەو'}, {x:14,y:12,w:10,h:13,name:'ژووری منداڵ'},
+         {x:24,y:12,w:6,h:6,name:'حەمام'}, {x:30,y:12,w:4,h:6,name:'تەوالێت'}, {x:34,y:12,w:6,h:6,name:'کۆگا'}, {x:24,y:18,w:16,h:7,name:'ژووری کار'} ],
+};
+function loadTemplate(k){
+  plans = [clone(TEMPLATES[k])]; mode = 'plan';
+  useFloor(0); setMode('plan');
+}
+const loadSample = () => loadTemplate(150);
+
+/* ---------------- floors ---------------- */
+const floorsN = () => Math.max(1, Math.min(8, Math.round(v('floors')) || 1));
+function resolvedPlans(){
+  const out = [];
+  for (let i = 0; i < floorsN(); i++) out.push(i === 0 ? (plans[0] || []) : (plans[i] || out[i - 1]));
+  return out;
+}
+const linked = () => curF > 0 && !plans[curF];
+function useFloor(i){
+  curF = Math.max(0, Math.min(i, floorsN() - 1));
+  if (!plans[0]) plans[0] = [];
+  rooms = linked() ? resolvedPlans()[curF] : plans[curF];
+  sel = -1; renderFloorTabs(); drawPlan(); renderRoomList();
+}
+// any edit on a floor that follows the one below gives it its own copy first
+function editable(){
+  if (linked()){ plans[curF] = clone(resolvedPlans()[curF]); rooms = plans[curF]; renderFloorTabs(); }
+}
+function renderFloorTabs(){
+  const N = floorsN(), box = $('fTabs');
+  box.innerHTML = Array.from({length: N}, (_, i) =>
+    `<button type="button" data-f="${i}" class="${i === curF ? 'on' : ''}">نهۆمی ${i + 1}${i > 0 && !plans[i] ? ' <small>= خوارەوە</small>' : ''}</button>`).join('');
+  $('sameWrap').hidden = curF === 0;
+  $('sameBelow').checked = linked();
+}
+$('fTabs').onclick = e => { const b = e.target.closest('button'); if (b) useFloor(+b.dataset.f); };
+$('sameBelow').onchange = e => {
+  if (e.target.checked){
+    if (!confirm('نەخشەی ئەم نهۆمە لادەبرێت و وەک نهۆمی خوارەوە دەبێت. بەردەوام بیت؟')){ e.target.checked = false; return; }
+    plans[curF] = null;
+  } else plans[curF] = clone(resolvedPlans()[curF]);
+  useFloor(curF); calc();
+};
 
 /* ---------------- mode ---------------- */
 function setMode(m){
@@ -337,7 +463,7 @@ function setMode(m){
   $('tabPlan').classList.toggle('on', m === 'plan');
   $('quickBox').hidden = m !== 'quick';
   $('planBox').hidden = m !== 'plan';
-  if (m === 'plan' && !rooms.length) loadSample();
+  if (m === 'plan' && !(plans[0] || []).length){ plans = [clone(TEMPLATES[150])]; useFloor(0); }
   calc();
 }
 
@@ -356,16 +482,19 @@ function drawPlan(preview){
   }
   for (let i = 0; i <= GW; i++) svg.append(el('line', {x1:u2p(i*2), y1:M, x2:u2p(i*2), y2:u2p(GH*2), stroke: i%5? '#182432':'#26384b'}));
   for (let j = 0; j <= GH; j++) svg.append(el('line', {x1:M, y1:u2p(j*2), x2:u2p(GW*2), y2:u2p(j*2), stroke: j%5? '#182432':'#26384b'}));
+  // the floor below, as a dashed outline to trace over
+  if (curF > 0) resolvedPlans()[curF - 1].forEach(r => svg.append(el('rect', {x:u2p(r.x), y:u2p(r.y), width:r.w*U*PX, height:r.h*U*PX, fill:'none', stroke:'#5b6b80', 'stroke-width':1.5, 'stroke-dasharray':'6 5'})));
+  const faded = linked();
   rooms.forEach((r, i) => {
-    const g = el('g', {style:'cursor:pointer'});
+    const g = el('g', {style:'cursor:pointer', opacity: faded ? .55 : 1});
     g.append(el('rect', {x:u2p(r.x), y:u2p(r.y), width:r.w*U*PX, height:r.h*U*PX, fill: i===sel? 'rgba(242,140,40,.35)':'rgba(63,167,214,.18)', stroke:'#cfe3f2', 'stroke-width':3}));
     const cx = u2p(r.x + r.w/2), cy = u2p(r.y + r.h/2);
     const t1 = el('text', {x:cx, y:cy-2, 'text-anchor':'middle', 'font-size':12, 'font-weight':600, fill:'#e8edf3'}); t1.textContent = r.name;
     const t2 = el('text', {x:cx, y:cy+13, 'text-anchor':'middle', 'font-size':10, fill:'#8b9aad'}); t2.textContent = `${r.w*U} × ${r.h*U}`;
     g.append(t1, t2);
     g.addEventListener('pointerdown', e => {      // select + start moving the room
-      e.stopPropagation(); sel = i;
-      const u = toUnit(e); move = {i, ux: u.x, uy: u.y, x0: r.x, y0: r.y, moved: false};
+      e.stopPropagation(); editable(); sel = i;
+      const rr = rooms[i], u = toUnit(e); move = {i, ux: u.x, uy: u.y, x0: rr.x, y0: rr.y, moved: false};
       svg.setPointerCapture(e.pointerId); drawPlan(); renderRoomList();
     });
     svg.append(g);
@@ -396,14 +525,15 @@ svg.addEventListener('pointermove', e => {
   if (!drag) return; const u = toUnit(e); drag.x1 = u.x; drag.y1 = u.y; drawPlan(drag);
 });
 svg.addEventListener('pointerup', () => {
-  if (move){ const m = move; move = null; if (m.moved) calc(); return; }
+  if (move){ const m = move; move = null; renderFloorTabs(); if (m.moved) calc(); return; }
   if (!drag) return;
   const p = norm(drag); drag = null;
-  if (p.w >= 2 && p.h >= 2){ rooms.push({...p, name: 'ژووری ' + (rooms.length + 1)}); sel = rooms.length - 1; }
+  if (p.w >= 2 && p.h >= 2){ editable(); rooms.push({...p, name: 'ژووری ' + (rooms.length + 1)}); sel = rooms.length - 1; }
   drawPlan(); renderRoomList(); calc();
 });
 
 function addRoomNum(){
+  editable();
   const w = Math.max(2, Math.round(v('addW')/U)), h = Math.max(2, Math.round(v('addH')/U));
   let maxX = 0; rooms.forEach(r => maxX = Math.max(maxX, r.x + r.w));
   let x = maxX, y = 0;
@@ -411,36 +541,26 @@ function addRoomNum(){
   rooms.push({x, y, w, h, name: 'ژووری ' + (rooms.length + 1)});
   sel = rooms.length - 1; drawPlan(); renderRoomList(); calc();
 }
-function loadSample(){
-  rooms = [
-    {x:2,  y:2,  w:10, h:10, name:'هۆڵ'},
-    {x:12, y:2,  w:8,  h:8,  name:'ژووری نووستن'},
-    {x:20, y:2,  w:12, h:8,  name:'ژووری میوان'},
-    {x:12, y:10, w:8,  h:12, name:'چێشتخانە'},
-    {x:2,  y:12, w:10, h:10, name:'ژووری منداڵ'},
-    {x:20, y:10, w:6,  h:6,  name:'حەمام'},
-    {x:26, y:10, w:6,  h:6,  name:'تەوالێت'},
-    {x:20, y:16, w:12, h:6,  name:'ڕاڕەو'},
-  ];
-  sel = -1; drawPlan(); renderRoomList(); calc();
+function clearFloor(){
+  if (!confirm(`هەموو ژوورەکانی نهۆمی ${curF + 1} بسڕدرێنەوە؟`)) return;
+  plans[curF] = []; rooms = plans[curF]; sel = -1; renderFloorTabs(); drawPlan(); renderRoomList(); calc();
 }
 function renderRoomList(){
   const ul = $('roomList'); ul.innerHTML = '';
   rooms.forEach((r, i) => {
     const li = document.createElement('li'); if (i === sel) li.className = 'sel';
     const inp = document.createElement('input'); inp.value = r.name;
-    inp.oninput = () => { r.name = inp.value; drawPlan(); save(); };
+    inp.oninput = () => { editable(); rooms[i].name = inp.value; drawPlan(); calc(); };
     inp.onfocus = () => { sel = i; drawPlan(); };
-    // editable width × length in metres
-    const sz = (key) => {
+    const sz = (key) => {        // editable width × length in metres
       const n = document.createElement('input'); n.type = 'number'; n.step = '0.5'; n.min = '1'; n.className = 'sz'; n.value = r[key] * U;
-      n.onchange = () => { r[key] = Math.max(2, Math.round((parseFloat(n.value) || 1) / U)); drawPlan(); renderRoomList(); calc(); };
+      n.onchange = () => { editable(); rooms[i][key] = Math.max(2, Math.round((parseFloat(n.value) || 1) / U)); drawPlan(); renderRoomList(); calc(); };
       return n;
     };
     const sp = document.createElement('span'); sp.className = 'dims';
     sp.append(sz('w'), '×', sz('h'), ` = ${f(r.w*r.h*U*U,1)} م²`);
     const del = document.createElement('button'); del.textContent = '✕'; del.title = 'سڕینەوە';
-    del.onclick = () => { rooms.splice(i, 1); sel = -1; drawPlan(); renderRoomList(); calc(); };
+    del.onclick = () => { editable(); rooms.splice(i, 1); sel = -1; drawPlan(); renderRoomList(); calc(); };
     li.append(inp, sp, del); ul.append(li);
   });
 }
@@ -453,62 +573,84 @@ function quickRooms(){
   for (let i = 0; i <= nx; i++) xs.push(Math.round(Lu*i/nx));
   for (let j = 0; j <= ny; j++) ys.push(Math.round(Wu*j/ny));
   const out = [];
-  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) out.push({x:xs[i], y:ys[j], w:xs[i+1]-xs[i], h:ys[j+1]-ys[j]});
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) out.push({x:xs[i], y:ys[j], w:xs[i+1]-xs[i], h:ys[j+1]-ys[j], name:''});
   return out;
 }
-function layoutOf(rs, maxSpanM = 5){
+const key = (x, y) => x + ',' + y;
+const toArr = set => [...set].map(c => c.split(',').map(Number));
+function mergeRuns(list, mk){
+  const out = []; if (!list.length) return out;
+  list.sort((p, q) => p - q); let s = list[0];
+  for (let i = 1; i <= list.length; i++) if (i === list.length || list[i] !== list[i-1] + 1){ out.push(mk(s, list[i-1] + 1)); s = list[i]; }
+  return out;
+}
+// outline of a set of cells; keep(x, y) filters by the inside cell
+function boundaryRuns(set, keep = () => true){
+  const has = (x, y) => set.has(key(x, y)), groups = new Map();
+  const push = (k, pos) => { if (!groups.has(k)) groups.set(k, []); groups.get(k).push(pos); };
+  set.forEach(c => {
+    const [x, y] = c.split(',').map(Number); if (!keep(x, y)) return;
+    if (!has(x, y - 1)) push(`h|${y}|-1`, x);
+    if (!has(x, y + 1)) push(`h|${y + 1}|1`, x);
+    if (!has(x - 1, y)) push(`v|${x}|-1`, y);
+    if (!has(x + 1, y)) push(`v|${x + 1}|1`, y);
+  });
+  const runs = [];
+  groups.forEach((list, k) => { const [o, fixed, out] = k.split('|');
+    mergeRuns(list, (a, b) => ({o, fixed: +fixed, a, b, out: +out, ext: true, len: (b - a) * U})).forEach(r => runs.push(r)); });
+  return runs;
+}
+// walls of one floor: cells, wall runs (external / internal), totals
+function wallsOf(rs){
   const cells = new Set(), segs = new Map();
-  const has = (x, y) => cells.has(x + ',' + y);
+  const has = (x, y) => cells.has(key(x, y));
   let minX = 1e9, minY = 1e9, maxX = -1e9, maxY = -1e9;
   rs.forEach(r => {
     minX = Math.min(minX, r.x); minY = Math.min(minY, r.y); maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h);
-    for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) cells.add(x + ',' + y);
+    for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) cells.add(key(x, y));
   });
   rs.forEach(r => {
     for (let x = r.x; x < r.x + r.w; x++){ segs.set(`h${x},${r.y}`, ['h', x, r.y]); segs.set(`h${x},${r.y + r.h}`, ['h', x, r.y + r.h]); }
     for (let y = r.y; y < r.y + r.h; y++){ segs.set(`v${r.x},${y}`, ['v', r.x, y]); segs.set(`v${r.x + r.w},${y}`, ['v', r.x + r.w, y]); }
   });
-  // classify unit segments and merge them into continuous wall runs
   const groups = new Map();
   segs.forEach(([t, x, y]) => {
     const a = t === 'h' ? has(x, y - 1) : has(x - 1, y), b = has(x, y);
     const ext = !(a && b), out = ext ? (b ? -1 : 1) : 0;
-    const key = `${t}|${t === 'h' ? y : x}|${ext}|${out}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(t === 'h' ? x : y);
+    const k = `${t}|${t === 'h' ? y : x}|${ext}|${out}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(t === 'h' ? x : y);
   });
-  const mergeRuns = (list, mk) => {
-    const out = []; list.sort((p, q) => p - q); let s = list[0];
-    for (let i = 1; i <= list.length; i++) if (i === list.length || list[i] !== list[i-1] + 1){ out.push(mk(s, list[i-1] + 1)); s = list[i]; }
-    return out;
-  };
   const runs = []; let ext = 0, int = 0;
-  groups.forEach((list, key) => {
-    const [o, fixed, e, out] = key.split('|');
+  groups.forEach((list, k) => {
+    const [o, fixed, e, out] = k.split('|');
     mergeRuns(list, (a, b) => ({o, fixed: +fixed, a, b, ext: e === 'true', out: +out, len: (b - a) * U})).forEach(run => {
       runs.push(run); run.ext ? ext += run.len : int += run.len;
     });
   });
+  return {A: cells.size * U * U, Pext: ext, Pint: int, cellSet: cells, cells: toArr(cells), runs, rooms: rs, bbox: {minX, minY, maxX, maxY}};
+}
 
-  /* ---- structural grid ----
-     Every external wall line carries a beam. Where two lines are further apart than the
-     allowed span, the heaviest internal wall line in the 2 m … span window is added; if there
-     is none, a grid line without a wall is added. Columns sit where grid lines cross inside the
-     footprint; beams run along grid lines wherever they touch the floor area. */
+/* whole building: every floor's walls + one structural grid shared by all floors.
+   Every external wall line carries a beam. Where two lines are further apart than the
+   allowed span, the furthest internal wall line (≥2.5 m of wall) that keeps the span is
+   added — fewer columns, like an engineer would do; with no wall there, a plain grid line. */
+function buildingOf(fplans, maxSpanM = 5){
+  const floors = fplans.map(wallsOf), N = floors.length;
+  const all = wallsOf(fplans.flat());
+  const union = all.cellSet, {minX, minY, maxX, maxY} = all.bbox;
   const spanU = Math.max(6, Math.round(maxSpanM / U));
   const gridLines = (axis, lo, hi) => {
     const w = new Map(), base = new Set([lo, hi]);
-    runs.filter(r => r.o === axis).forEach(r => { w.set(r.fixed, (w.get(r.fixed) || 0) + r.len); if (r.ext) base.add(r.fixed); });
+    all.runs.filter(r => r.o === axis).forEach(r => { w.set(r.fixed, (w.get(r.fixed) || 0) + r.len); if (r.ext) base.add(r.fixed); });
     const lines = [...base].sort((a, b) => a - b), out = [lines[0]];
     for (let i = 1; i < lines.length; i++){
       let cur = out[out.length - 1];
       while (lines[i] - cur > spanU){
-        // like an engineer: take the furthest wall line that still keeps the span allowed
-        // (fewer columns), preferring real walls of at least 2.5 m
         const win = [...w.keys()].filter(c => c >= cur + 4 && c <= cur + spanU && c < lines[i]);
         const good = win.filter(c => w.get(c) >= 2.5);
         const nxt = good.length ? Math.max(...good) : win.length ? Math.max(...win)
-                               : Math.min(cur + spanU, cur + Math.ceil((lines[i] - cur) / Math.ceil((lines[i] - cur) / spanU)));
+                  : Math.min(cur + spanU, cur + Math.ceil((lines[i] - cur) / Math.ceil((lines[i] - cur) / spanU)));
         out.push(nxt); cur = nxt;
       }
       out.push(lines[i]);
@@ -516,27 +658,44 @@ function layoutOf(rs, maxSpanM = 5){
     return [...new Set(out)];
   };
   const GX = gridLines('v', minX, maxX), GY = gridLines('h', minY, maxY);
-  const near = (x, y) => has(x - 1, y - 1) || has(x, y - 1) || has(x - 1, y) || has(x, y);
+  const nearSet = (set, x, y) => set.has(key(x - 1, y - 1)) || set.has(key(x, y - 1)) || set.has(key(x - 1, y)) || set.has(key(x, y));
   const colPts = [];
-  GX.forEach(x => GY.forEach(y => { if (near(x, y)) colPts.push([x, y]); }));
-  const beams = []; let beamLen = 0;
-  GX.forEach(x => { const l = []; for (let y = minY; y < maxY; y++) if (has(x - 1, y) || has(x, y)) l.push(y);
-    if (l.length) mergeRuns(l, (a, b) => ({o: 'v', fixed: x, a, b, len: (b - a) * U})).forEach(b => { beams.push(b); beamLen += b.len; }); });
-  GY.forEach(y => { const l = []; for (let x = minX; x < maxX; x++) if (has(x, y - 1) || has(x, y)) l.push(x);
-    if (l.length) mergeRuns(l, (a, b) => ({o: 'h', fixed: y, a, b, len: (b - a) * U})).forEach(b => { beams.push(b); beamLen += b.len; }); });
+  GX.forEach(x => GY.forEach(y => { if (nearSet(union, x, y)) colPts.push([x, y]); }));
+  const beamsFor = set => {
+    const out = []; let len = 0;
+    GX.forEach(x => { const l = []; for (let y = minY; y < maxY; y++) if (set.has(key(x - 1, y)) || set.has(key(x, y))) l.push(y);
+      mergeRuns(l, (a, b) => ({o: 'v', fixed: x, a, b, len: (b - a) * U})).forEach(b => { out.push(b); len += b.len; }); });
+    GY.forEach(y => { const l = []; for (let x = minX; x < maxX; x++) if (set.has(key(x, y - 1)) || set.has(key(x, y))) l.push(x);
+      mergeRuns(l, (a, b) => ({o: 'h', fixed: y, a, b, len: (b - a) * U})).forEach(b => { out.push(b); len += b.len; }); });
+    return {beams: out, len};
+  };
 
-  // tributary floor area of each column: every cell goes to its nearest column
-  const trib = colPts.map(() => 0);
-  cells.forEach(c => {
-    const [x, y] = c.split(',').map(Number); let best = 0, bd = 1e9;
-    colPts.forEach(([px, py], i) => { const d = (px - x - .5) ** 2 + (py - y - .5) ** 2; if (d < bd){ bd = d; best = i; } });
-    trib[best] += U * U;
+  // per floor: the slab above it covers this floor and the one above (if that one is larger)
+  floors.forEach((F, i) => {
+    const above = floors[i + 1];
+    const slab = new Set(F.cellSet); if (above) above.cellSet.forEach(c => slab.add(c));
+    const stack = new Set(); for (let j = i; j < N; j++) floors[j].cellSet.forEach(c => stack.add(c));
+    const bm = beamsFor(slab);
+    F.slabSet = slab; F.slabCells = toArr(slab);
+    F.roofCells = toArr(new Set([...slab].filter(c => !above || !above.cellSet.has(c))));
+    F.slabEdge = boundaryRuns(slab);
+    F.parapet = boundaryRuns(slab, (x, y) => !above || !above.cellSet.has(key(x, y)));
+    F.cols = colPts.filter(([x, y]) => nearSet(stack, x, y));
+    F.beams = bm.beams; F.beamLen = bm.len;
+    F.front = F.runs.filter(r => r.ext && r.o === 'h' && r.out === 1).sort((a, b) => b.len - a.len)[0];
   });
 
-  return {
-    A: cells.size * U * U, Pext: ext, Pint: int, cols: colPts.length, cells: [...cells].map(c => c.split(',').map(Number)),
-    rooms: rs, runs, colPts, beams, beamLen, trib, bbox: {minX, minY, maxX, maxY}
-  };
+  // tributary load of each column: every cell goes to its nearest column, weighted by the slabs it carries
+  const trib = colPts.map(() => 0);
+  union.forEach(c => {
+    const [x, y] = c.split(',').map(Number); let best = 0, bd = 1e9;
+    colPts.forEach(([px, py], i) => { const d = (px - x - .5) ** 2 + (py - y - .5) ** 2; if (d < bd){ bd = d; best = i; } });
+    trib[best] += U * U * floors.filter(F => F.slabSet.has(c)).length;
+  });
+  const tie = beamsFor(floors[0].cellSet);
+  const unionEdge = boundaryRuns(union);
+  return {floors, N, colPts, trib, tieBeams: tie.beams, tieLen: tie.len,
+          union: {cells: toArr(union), bbox: all.bbox, A: union.size * U * U, Pext: unionEdge.reduce((s, r) => s + r.len, 0)}};
 }
 
 /* windows & doors along a wall run — shared by the quantities and the 3D view */
@@ -562,7 +721,6 @@ function openingsFor(r, floor, isFront, colPts){
   } else if (r.len >= 1.8){ const c = r.len / 2; list.push({s0: c - .45, s1: c + .45, y0: 0, y1: 2.1, type: 'gap'}); }
   return list;
 }
-const frontRun = runs => runs.filter(r => r.ext && r.o === 'h' && r.out === 1).sort((a, b) => b.len - a.len)[0];
 
 /* ---------------- calculation ---------------- */
 const KGM = {8:.395, 10:.617, 12:.888, 16:1.578};
@@ -571,77 +729,82 @@ const DIST = {      // how each element's steel splits by bar size
   beam:{16:.6, 12:.2, 8:.2}, slab:{12:.85, 10:.15}, hordi:{12:.65, 8:.35}, stair:{12:.7, 10:.3}, balc:{12:.7, 10:.3}, yard:{12:.6, 8:.4}
 };
 const WASTE = {conc: 1.03, steel: 1.07, block: 1.05, hordi: 1.04, gyp: 1.12, cement: 1.05, sand: 1.1, tile: 1.1, paint: 1.1};
-const fM = x => x >= 1e6 ? f(x / 1e6, x < 1e8 ? 1 : 0) + ' ملیۆن' : f(Math.round(x / 1000) * 1000);
 const r3 = x => Math.round(x / 1000) * 1000;
 const fR = (lo, hi) => hi >= 1e6 ? `${f(lo / 1e6, hi < 1e8 ? 1 : 0)} – ${f(hi / 1e6, hi < 1e8 ? 1 : 0)} ملیۆن` : `${f(r3(lo))} – ${f(r3(hi))}`;
+let resTab = 'mat';
 
 function calc(){
-  const rs = mode === 'plan' ? rooms : quickRooms();
-  const g = rs.length ? layoutOf(rs, v('maxSpan') || 5)
-    : {A:0, Pext:0, Pint:0, cols:0, cells:[], runs:[], colPts:[], beams:[], beamLen:0, trib:[], rooms:[], bbox:{minX:0,minY:0,maxX:1,maxY:1}};
-  const N = Math.max(1, Math.round(v('floors'))), H = Math.max(2.6, v('H'));
+  const N = floorsN(), H = Math.max(2.6, v('H'));
+  const fplans = mode === 'plan' ? resolvedPlans() : Array(N).fill(quickRooms());
+  const empty = !fplans[0].length;
+  const B = buildingOf(empty ? [[{x:0, y:0, w:2, h:2, name:''}]] : fplans, v('maxSpan') || 5);
+  const Fs = B.floors, F0 = Fs[0];
   const hordi = $('slabType').value === 'hordi';
-  const T = hordi ? v('hordiT') : v('slabT');           // slab depth
-  const b = v('beamB'), d = Math.max(v('beamD'), T), a = v('colA'), Nc = g.cols;
-  const wallLen = g.Pext + g.Pint, ftype = $('foundType').value, soil = +$('soil').value || 15, dig = v('digD');
-  const W = (g.bbox.maxX - g.bbox.minX) * U, D = (g.bbox.maxY - g.bbox.minY) * U;
-  const front = frontRun(g.runs);
+  const T = hordi ? v('hordiT') : v('slabT');
+  const b = v('beamB'), d = Math.max(v('beamD'), T), a = v('colA'), Nc = B.colPts.length;
+  const ftype = $('foundType').value, soil = +$('soil').value || 15, dig = v('digD');
+  const W = (B.union.bbox.maxX - B.union.bbox.minX) * U, D = (B.union.bbox.maxY - B.union.bbox.minY) * U;
+  const sum = fn => Fs.reduce((s, F, i) => s + fn(F, i), 0);
+  const builtArea = sum(F => F.A), clearH = H - d;
 
   /* ---- doors & windows (same rules as the 3D view) ---- */
   let winA = 0, winN = 0, mainDoor = 0, intDoor = 0, balc = 0, opExt = 0, opInt = 0;
-  for (let fl = 0; fl < N; fl++) g.runs.forEach(r => openingsFor(r, fl, r === front, g.colPts).forEach(o => {
+  Fs.forEach((F, fl) => F.runs.forEach(r => openingsFor(r, fl, r === F.front, B.colPts).forEach(o => {
     const ar = (o.s1 - o.s0) * (o.y1 - o.y0);
     if (o.type === 'win' || o.type === 'bdoor'){ winA += ar; winN++; opExt += ar; if (o.type === 'bdoor') balc++; }
     else if (o.type === 'door'){ mainDoor++; opExt += ar; }
     else { intDoor++; opInt += ar; }
-  }));
+  })));
 
   /* ---- foundations ---- */
   const E = [];        // [key, name, m³, kg steel per m³]
-  const loadPerM2 = hordi ? 1.15 : 1.3;                 // t/m² per floor incl. finishes, walls and live load
+  const loadPerM2 = hordi ? 1.15 : 1.3;                 // t/m² per slab incl. finishes, walls and live load
+  const wallLen0 = F0.Pext + F0.Pint;
   let footings = [], excav = 0, wpFound = 0, belowGround = 0, neckH;
   if (ftype === 'isolated'){
-    footings = g.colPts.map((p, i) => {
-      const P = Math.max(4, g.trib[i]) * N * loadPerM2 * 1.1;
-      const B = Math.max(1, Math.ceil(Math.sqrt(P / soil) * 10) / 10), h = B <= 1.6 ? .45 : B <= 2.4 ? .55 : .65;
-      return {p, B, h};
+    footings = B.colPts.map((p, i) => {
+      const P = Math.max(4, B.trib[i]) * loadPerM2 * 1.1;
+      const Bf = Math.max(1, Math.ceil(Math.sqrt(P / soil) * 10) / 10), h = Bf <= 1.6 ? .45 : Bf <= 2.4 ? .55 : .65;
+      return {p, B: Bf, h};
     });
     const vF = footings.reduce((s, q) => s + q.B * q.B * q.h, 0), vB = footings.reduce((s, q) => s + (q.B + .2) ** 2 * .1, 0);
-    const tieV = g.beamLen * .3 * .5;
+    const tieV = B.tieLen * .3 * .5;
     E.push(['found', `بناغەی منفرد (${footings.length} قاعدە)`, vF, 85]);
     E.push(['blind', 'کۆنکرێتی ژێر بناغە (نەرم)', vB, 0]);
     E.push(['tie', 'جسری ڕابەست (ژێر زەوی)', tieV, 120]);
-    excav = footings.reduce((s, q) => s + (q.B + .6) ** 2 * dig, 0) + g.beamLen * .9 * .8;
-    wpFound = g.beamLen * 1.2;
+    excav = footings.reduce((s, q) => s + (q.B + .6) ** 2 * dig, 0) + B.tieLen * .9 * .8;
+    wpFound = B.tieLen * 1.2;
     neckH = Math.max(.5, dig - .5) + .45;
     belowGround = vF + vB + tieV;
   } else if (ftype === 'raft'){
-    const Af = g.A + g.Pext * .5 + 1;
+    const Af = B.union.A + B.union.Pext * .5 + 1;
     E.push(['found', 'بناغە (لبشە)', Af * v('raftT'), 90]);
     E.push(['blind', 'کۆنکرێتی ژێر بناغە (نەرم)', Af * .1, 0]);
-    excav = (Af + g.Pext * .5) * (v('raftT') + .4);
-    wpFound = Af + g.Pext * v('raftT');
+    excav = (Af + B.union.Pext * .5) * (v('raftT') + .4);
+    wpFound = Af + B.union.Pext * v('raftT');
     neckH = .75; belowGround = Af * (v('raftT') + .1);
   } else {
-    E.push(['found', 'بناغە (شریتی)', wallLen * v('stripW') * v('stripD'), 75]);
-    E.push(['blind', 'کۆنکرێتی ژێر بناغە (نەرم)', wallLen * (v('stripW') + .2) * .1, 0]);
-    excav = wallLen * (v('stripW') + .6) * dig;
-    wpFound = wallLen * 1.2;
-    neckH = Math.max(.5, dig - v('stripD')) + .45; belowGround = wallLen * (v('stripW') * v('stripD') + (v('stripW') + .2) * .1);
+    E.push(['found', 'بناغە (شریتی)', wallLen0 * v('stripW') * v('stripD'), 75]);
+    E.push(['blind', 'کۆنکرێتی ژێر بناغە (نەرم)', wallLen0 * (v('stripW') + .2) * .1, 0]);
+    excav = wallLen0 * (v('stripW') + .6) * dig;
+    wpFound = wallLen0 * 1.2;
+    neckH = Math.max(.5, dig - v('stripD')) + .45; belowGround = wallLen0 * (v('stripW') * v('stripD') + (v('stripW') + .2) * .1);
   }
   const neckV = Nc * a * a * neckH;
   E.push(['neck', 'ستوونی ژێر زەوی (عەنقە)', neckV, 180]);
-  E.push(['ground', 'فەرشەی سەر زەوی', g.A * .1, 40]);
+  E.push(['ground', 'فەرشەی سەر زەوی', F0.A * .1, 40]);
 
-  /* ---- frame ---- */
-  E.push(['col', `ستوونەکان (${Nc} ستوون)`, Nc * a * a * (H - T) * N, 180]);
-  E.push(['beam', 'جسرەکان', g.beamLen * b * (d - T) * N, 140]);
-  if (hordi) E.push(['hordi', 'سەقفی هۆردی', g.A * Math.max(.06, T - .154) * N, 110]);
-  else E.push(['slab', 'سەقفەکان', g.A * T * N, 100]);
+  /* ---- frame (floor by floor) ---- */
+  const slabA = sum(F => F.slabCells.length * U * U), roofA = sum(F => F.roofCells.length * U * U);
+  const parapetLen = sum(F => F.parapet.reduce((s, r) => s + r.len, 0));
+  E.push(['col', `ستوونەکان (${Nc} ستوون)`, sum(F => F.cols.length) * a * a * (H - T), 180]);
+  E.push(['beam', 'جسرەکان', sum(F => F.beamLen) * b * (d - T), 140]);
+  if (hordi) E.push(['hordi', 'سەقفی هۆردی', slabA * Math.max(.06, T - .154), 110]);
+  else E.push(['slab', 'سەقفەکان', slabA * T, 100]);
   if (N > 1) E.push(['stair', 'پەیژە', (N - 1) * 2.5, 110]);
   if (balc) E.push(['balc', 'باڵکۆنە', balc * 3.2 * 1.3 * .18, 110]);
-  E.push(['screed', 'چینی لێژی سەربان', g.A * .08, 0]);
-  const yard = $('yard').checked && g.A > 0, yardLen = yard ? 2 * (W + 7 + D + 9) - 3.2 : 0;
+  E.push(['screed', 'چینی لێژی سەربان', roofA * .08, 0]);
+  const yard = $('yard').checked && !empty, yardLen = yard ? 2 * (W + 7 + D + 9) - 3.2 : 0;
   if (yard) E.push(['yard', 'بناغەی دیواری حەوش', yardLen * .6 * .4, 50]);
 
   let conc = 0, steel = 0; const bars = {8:0, 10:0, 12:0, 16:0};
@@ -651,29 +814,26 @@ function calc(){
     return {name, vol: vw, s};
   });
 
-  /* ---- walls & finishes (real opening areas, not a percentage) ---- */
-  const clearH = H - d;
-  const extWall = Math.max(0, g.Pext * clearH * N - opExt), intWall = Math.max(0, g.Pint * clearH * N - opInt);
-  const parapet = g.Pext * .95, yardWall = yardLen * 1.8;
-  const blockArea = extWall + intWall + parapet + yardWall;
+  /* ---- walls & finishes (real opening areas) ---- */
+  const extWall = Math.max(0, sum(F => F.Pext) * clearH - opExt), intWall = Math.max(0, sum(F => F.Pint) * clearH - opInt);
+  const yardWall = yardLen * 1.8;
+  const blockArea = extWall + intWall + parapetLen * .95 + yardWall;
   const blocks = blockArea * v('blockM2') * WASTE.block;
-  const hordiBlocks = hordi ? g.A * .85 * 8.5 * N * WASTE.hordi : 0;
-  const gypArea = g.Pext * (H - T) * N - opExt + 2 * (g.Pint * (H - T) * N - opInt) + g.A * N;
+  const hordiBlocks = hordi ? slabA * .85 * 8.5 * WASTE.hordi : 0;
+  const gypArea = sum(F => F.Pext + 2 * F.Pint) * (H - T) - opExt - 2 * opInt + builtArea;
   const gypBags = gypArea * v('gypKg') * WASTE.gyp / Math.max(1, v('gypBag'));
-  const facadeArea = Math.max(0, g.Pext * (H * N + 1.4) - opExt);
+  const facadeArea = Math.max(0, sum(F => F.Pext) * H + parapetLen * 1.4 - opExt);
   const stone = (window.FACADE || 'cream') === 'stone';
   const mortar = (blockArea * .022 + facadeArea * .02 + yardWall * 2 * .02) * WASTE.cement;
   const ready = $('readyMix').checked;
   const cementBags = mortar * 8 + (ready ? 0 : conc * 7);
   const sand = (mortar * 1.1 + (ready ? 0 : conc * .45)) * WASTE.sand;
-  const subbase = g.A * .15;
-  const gravel = (ready ? 0 : conc * .85) + subbase;
-  const tiles = g.A * N * WASTE.tile;
-  const yardPave = yard ? Math.max(0, (W + 7) * (D + 9) - g.A) : 0;
+  const gravel = (ready ? 0 : conc * .85) + F0.A * .15;
+  const tiles = builtArea * WASTE.tile;
+  const yardPave = yard ? Math.max(0, (W + 7) * (D + 9) - F0.A) : 0;
   const paint = gypArea * .25 * WASTE.paint;
   const backfill = Math.max(0, excav - belowGround - neckV * .6);
-  const wpArea = g.A + g.Pext * .3 + wpFound;
-  const builtArea = g.A * N;
+  const wpArea = roofA + parapetLen * .3 + wpFound;
 
   const P = id => v('p_' + id);
   const groups = [
@@ -710,21 +870,22 @@ function calc(){
     const list = items.filter(Boolean).map(([n, q, u, p]) => ({n, q, u, p, c: q * p}));
     return {title, list, sum: list.reduce((s, m) => s + m.c, 0)};
   });
-  const total = groups.reduce((s, gr) => s + gr.sum, 0);
+  const total = empty ? 0 : groups.reduce((s, gr) => s + gr.sum, 0);
   const lo = total * .88, hi = total * 1.15;
   const maxC = Math.max(1, ...groups.flatMap(gr => gr.list.map(m => m.c)));
-  const tl = timeline(g.A, N);
+  const tl = timeline(builtArea / N, N);
   const qf = (q, u) => f(q, u === 'تەن' ? 1 : u === 'دانە' ? 0 : q < 10 ? 1 : 0);
   const noLabor = P('labor') <= 0;
+  const differs = new Set(Fs.map(F => F.A)).size > 1;
+  const tab = (k, t) => `<button type="button" class="rtab ${resTab === k ? 'on' : ''}" data-t="${k}">${t}</button>`;
 
   $('results').innerHTML = `
     <div class="card geo">
-      <span>ڕووبەری نهۆمێک: <b>${f(g.A,1)} م²</b></span>
+      <span>${differs ? 'نهۆمەکان: <b>' + Fs.map(F => f(F.A, 0)).join(' / ') + ' م²</b>' : 'ڕووبەری نهۆمێک: <b>' + f(F0.A, 1) + ' م²</b>'}</span>
       <span>کۆی ڕووبەری بینا: <b>${f(builtArea,1)} م²</b></span>
-      <span>دیواری دەرەوە: <b>${f(g.Pext,1)} م</b></span>
-      <span>دیواری ناوەوە: <b>${f(g.Pint,1)} م</b></span>
+      <span>دیواری دەرەوە: <b>${f(sum(F => F.Pext),0)} م</b></span>
+      <span>دیواری ناوەوە: <b>${f(sum(F => F.Pint),0)} م</b></span>
       <span>ستوون: <b>${f(Nc)}</b></span>
-      <span>جسر: <b>${f(g.beamLen,1)} م</b></span>
       <span>پەنجەرە: <b>${winN}</b> · دەرگا: <b>${intDoor + mainDoor}</b></span>
     </div>
     <div class="stats">
@@ -735,46 +896,60 @@ function calc(){
       <div class="stat" style="--c:#f2cc8f"><div class="l">🪣 گەچ (کیسە)</div><div class="v">${f(Math.ceil(gypBags / 10) * 10)}</div></div>
     </div>
 
-    <div class="two">
+    <div class="rtabs noprint">${tab('mat', '📋 کەرەستە و تێچوو')}${tab('struct', '🔩 کۆنکرێت و شیش')}${tab('time', '📅 کات')}</div>
+
+    <div class="rpanel ${resTab === 'mat' ? 'on' : ''}" data-p="mat">
       <div class="card">
-        <h2>🧱 کۆنکرێت و شیش بەپێی بەش</h2>
-        <table><thead><tr><th>بەش</th><th>کۆنکرێت (م³)</th><th>شیش (کگم)</th></tr></thead>
-        <tbody>${rows.map(r => `<tr><td>${r.name}</td><td class="n">${f(r.vol,1)}</td><td class="n">${f(Math.round(r.s / 10) * 10)}</td></tr>`).join('')}</tbody>
-        <tfoot><tr><td>کۆ</td><td class="n">${f(conc,1)}</td><td class="n">${f(Math.round(steel / 10) * 10)}</td></tr></tfoot></table>
-      </div>
-      <div class="card">
-        <h2>🔩 لیستی کڕینی شیش (بار 12 مەتری)</h2>
-        <table><thead><tr><th>قەبارە</th><th>کێش (کگم)</th><th>ژمارەی بار</th></tr></thead>
-        <tbody>${[16,12,10,8].map(dia => `<tr><td>Ø${dia} ملم</td><td class="n">${f(Math.round(bars[dia] / 10) * 10)}</td><td class="n">${f(Math.ceil(bars[dia] / (KGM[dia]*12)))}</td></tr>`).join('')}</tbody></table>
-        ${ftype === 'isolated' && footings.length ? `<p class="hint">قەبارەی قاعدەکان: ${[...new Set(footings.map(q => q.B))].sort((x, y) => x - y).map(B => `<b>${B}×${B}</b> م (${footings.filter(q => q.B === B).length})`).join(' · ')} — بەپێی بارگەی خەمڵێنراو و خاکی ${soil} تەن/م².</p>` : ''}
+        <h2>📋 لیستی کەرەستە و تێچوو</h2>
+        <table><thead><tr><th>کەرەستە</th><th>بڕ</th><th>یەکە</th><th>نرخی یەکە</th><th>تێچوو</th><th class="noprint"></th></tr></thead>
+        ${groups.map(gr => `<tbody><tr class="grp"><td colspan="4">${gr.title}</td><td class="n">${f(r3(gr.sum))}</td><td class="noprint"></td></tr>
+          ${gr.list.map(m => `<tr><td>${m.n}</td><td class="n">${qf(m.q, m.u)}</td><td>${m.u}</td><td class="n">${f(m.p)}</td><td class="n">${f(r3(m.c))}</td><td class="noprint"><div class="bar"><i style="width:${m.c/maxC*100}%"></i></div></td></tr>`).join('')}</tbody>`).join('')}
+        <tfoot><tr><td colspan="4">کۆی گشتی (نزیکەیی)</td><td class="n">${f(r3(total))}</td><td></td></tr>
+        <tr><td colspan="4">مەودای ڕاستەقینە (−12٪ تا +15٪)</td><td class="n">${fR(lo, hi)}</td><td></td></tr></tfoot></table>
+        <p class="hint">بەفیڕۆچوون بۆ هەر کەرەستەیەک جیایە: کۆنکرێت 3٪، شیش 7٪، بلۆک 5٪، گەچ 12٪، کاشی و بۆیە 10٪.</p>
+        <div class="row noprint" style="margin-top:12px"><button class="btn" onclick="printReport()">🖨️ ڕاپۆرتی PDF (لەگەڵ وێنەی 3D)</button></div>
       </div>
     </div>
 
-    <div class="card">
-      <h2>📋 لیستی کەرەستە و تێچوو</h2>
-      <table><thead><tr><th>کەرەستە</th><th>بڕ</th><th>یەکە</th><th>نرخی یەکە</th><th>تێچوو</th><th class="noprint"></th></tr></thead>
-      ${groups.map(gr => `<tbody><tr class="grp"><td colspan="4">${gr.title}</td><td class="n">${f(r3(gr.sum))}</td><td class="noprint"></td></tr>
-        ${gr.list.map(m => `<tr><td>${m.n}</td><td class="n">${qf(m.q, m.u)}</td><td>${m.u}</td><td class="n">${f(m.p)}</td><td class="n">${f(r3(m.c))}</td><td class="noprint"><div class="bar"><i style="width:${m.c/maxC*100}%"></i></div></td></tr>`).join('')}</tbody>`).join('')}
-      <tfoot><tr><td colspan="4">کۆی گشتی (نزیکەیی)</td><td class="n">${f(r3(total))}</td><td></td></tr>
-      <tr><td colspan="4">مەودای ڕاستەقینە (−12٪ تا +15٪)</td><td class="n">${fR(lo, hi)}</td><td></td></tr></tfoot></table>
-      <p class="hint">بەفیڕۆچوون بۆ هەر کەرەستەیەک جیایە: کۆنکرێت 3٪، شیش 7٪، بلۆک 5٪، گەچ 12٪، کاشی و بۆیە 10٪.</p>
-      <div class="row noprint" style="margin-top:12px"><button class="btn" onclick="printReport()">🖨️ ڕاپۆرتی PDF (لەگەڵ وێنەی 3D)</button></div>
+    <div class="rpanel ${resTab === 'struct' ? 'on' : ''}" data-p="struct">
+      <div class="two">
+        <div class="card">
+          <h2>🧱 کۆنکرێت و شیش بەپێی بەش</h2>
+          <table><thead><tr><th>بەش</th><th>کۆنکرێت (م³)</th><th>شیش (کگم)</th></tr></thead>
+          <tbody>${rows.map(r => `<tr><td>${r.name}</td><td class="n">${f(r.vol,1)}</td><td class="n">${f(Math.round(r.s / 10) * 10)}</td></tr>`).join('')}</tbody>
+          <tfoot><tr><td>کۆ</td><td class="n">${f(conc,1)}</td><td class="n">${f(Math.round(steel / 10) * 10)}</td></tr></tfoot></table>
+        </div>
+        <div class="card">
+          <h2>🔩 لیستی کڕینی شیش (بار 12 مەتری)</h2>
+          <table><thead><tr><th>قەبارە</th><th>کێش (کگم)</th><th>ژمارەی بار</th></tr></thead>
+          <tbody>${[16,12,10,8].map(dia => `<tr><td>Ø${dia} ملم</td><td class="n">${f(Math.round(bars[dia] / 10) * 10)}</td><td class="n">${f(Math.ceil(bars[dia] / (KGM[dia]*12)))}</td></tr>`).join('')}</tbody></table>
+          ${ftype === 'isolated' && footings.length ? `<p class="hint">قەبارەی قاعدەکان: ${[...new Set(footings.map(q => q.B))].sort((x, y) => x - y).map(Bf => `<b>${Bf}×${Bf}</b> م (${footings.filter(q => q.B === Bf).length})`).join(' · ')} — بەپێی بارگەی خەمڵێنراو و خاکی ${soil} تەن/م².</p>` : ''}
+        </div>
+      </div>
     </div>
 
-    <div class="card gantt">
-      <h2>📅 خشتەی کاتی بیناسازی (نزیکەیی)</h2>
-      ${tl.rows.map(r => `<div class="gr"><span>${r.n}</span><div class="track"><i style="right:${r.s / tl.total * 100}%;width:${r.d / tl.total * 100}%"></i></div><b>${f(r.d, 1)} هەفتە</b></div>`).join('')}
-      <p class="hint" style="margin-top:10px">کۆی ماوە: <b style="color:var(--accent)">${f(tl.total, 0)} هەفتە ≈ ${f(tl.total / 4.33, 1)} مانگ</b> — هەندێک قۆناغ پێکەوە دەڕۆن. کەشوهەوا، پارە و ژمارەی کرێکاران ماوەکە دەگۆڕن.</p>
+    <div class="rpanel ${resTab === 'time' ? 'on' : ''}" data-p="time">
+      <div class="card gantt">
+        <h2>📅 خشتەی کاتی بیناسازی (نزیکەیی)</h2>
+        ${tl.rows.map(r => `<div class="gr"><span>${r.n}</span><div class="track"><i style="right:${r.s / tl.total * 100}%;width:${r.d / tl.total * 100}%"></i></div><b>${f(r.d, 1)} هەفتە</b></div>`).join('')}
+        <p class="hint" style="margin-top:10px">کۆی ماوە: <b style="color:var(--accent)">${f(tl.total, 0)} هەفتە ≈ ${f(tl.total / 4.33, 1)} مانگ</b> — هەندێک قۆناغ پێکەوە دەڕۆن. کەشوهەوا، پارە و ژمارەی کرێکاران ماوەکە دەگۆڕن.</p>
+      </div>
     </div>
 
     <div class="note">⚠️ ئەم ژمارانە <b>خەمڵاندنی نزیکەیین</b>: تۆڕی ستوون، قەبارەی قاعدە و ڕێژەی شیش بە شێوەیەکی گشتی دانراون، نەک بە دیزاینی هەیکەل. نرخەکان نموونەن. بۆ جێبەجێکردنی ڕاستەقینە، پێویستە ئەندازیارێکی بونیادنان دیزاینی هەیکەلەکە بکات و نەخشەی شیش دابنێت.</div>
   `;
 
-  window.APP = {layout: g, params: {N, H, t: T, b, d, a, foundType: ftype, raftT: v('raftT'), stripW: v('stripW'), stripD: v('stripD'), footings, yard}};
+  window.APP = {layout: B, params: {N, H, t: T, b, d, a, foundType: ftype, raftT: v('raftT'), stripW: v('stripW'), stripD: v('stripD'), footings, yard, empty}};
   window.dispatchEvent(new Event('layoutchange'));
-  save();
+  save(); record();
 }
 window.addEventListener('stylechange', () => calc());
+$('results').addEventListener('click', e => {
+  const b = e.target.closest('.rtab'); if (!b) return;
+  resTab = b.dataset.t;
+  document.querySelectorAll('.rtab').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.rpanel').forEach(p => p.classList.toggle('on', p.dataset.p === resTab));
+});
 
 /* ---------------- timeline: rough durations in weeks, with overlapping phases ---------------- */
 function timeline(A, N){
@@ -798,24 +973,102 @@ async function printReport(){
   print();
 }
 
-/* ---------------- persistence ---------------- */
-const KEYS = [...document.querySelectorAll('.inputs input, .inputs select')].map(e => e.id).filter(id => id && id !== 'planImg');
+/* ---------------- projects (several, saved in this browser) ---------------- */
+const SKIP = new Set(['planImg', 'projSel', 'pImp', 'sameBelow', 'addW', 'addH']);
+const KEYS = [...document.querySelectorAll('.inputs input, .inputs select')].map(e => e.id).filter(id => id && !SKIP.has(id));
+const readVals = () => Object.fromEntries(KEYS.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value]));
+const DEFAULTS = {mode: 'quick', plans: [[]], bgImg: null, vals: readVals()};
+const snapshot = () => ({mode, plans, bgImg, vals: readVals()});
+const STORE = 'civilCalcProjects';
+let db = {current: null, list: {}};
+const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function writeDB(){
+  try { localStorage.setItem(STORE, JSON.stringify(db)); $('saveWarn').hidden = true; }
+  catch (e) { $('saveWarn').hidden = false; }     // storage full (usually a big plan picture)
+}
 function save(){
-  const data = {mode, rooms, bgImg, vals: {}};
-  KEYS.forEach(k => data.vals[k] = $(k).type === 'checkbox' ? $(k).checked : $(k).value);
-  try { localStorage.setItem('civilCalc', JSON.stringify(data)); } catch(e){}
+  if (!db.current) return;
+  db.list[db.current] = {name: $('projName').value.trim() || 'پڕۆژەی بێ ناو', updated: Date.now(), data: snapshot()};
+  writeDB(); renderProjects();
 }
-function load(){
+function applySnapshot(d){
+  d = Object.assign(clone(DEFAULTS), d || {});
+  for (const k in DEFAULTS.vals) if ($(k)) $(k).type === 'checkbox' ? ($(k).checked = DEFAULTS.vals[k]) : ($(k).value = DEFAULTS.vals[k]);
+  for (const k in d.vals || {}) if ($(k) && !SKIP.has(k)) $(k).type === 'checkbox' ? ($(k).checked = d.vals[k]) : ($(k).value = d.vals[k]);
+  plans = d.plans && d.plans.length ? d.plans : [d.rooms || []];
+  if (!plans[0]) plans[0] = [];
+  bgImg = d.bgImg || null; $('imgDel').hidden = !bgImg;
+  useFloor(0); setMode(d.mode || 'quick');
+}
+function renderProjects(){
+  const s = $('projSel');
+  s.innerHTML = Object.entries(db.list).sort((a, b) => b[1].updated - a[1].updated)
+    .map(([id, p]) => `<option value="${id}">${p.name.replace(/[<&>"]/g, '')}</option>`).join('');
+  s.value = db.current;
+}
+function openProject(id){ db.current = id; resetHistory(); applySnapshot(db.list[id].data); }
+function newProject(data = DEFAULTS){ const id = newId(); db.current = id; db.list[id] = {name: '', updated: Date.now(), data: clone(data)}; resetHistory(); applySnapshot(clone(data)); }
+$('projSel').onchange = e => openProject(e.target.value);
+$('pNew').onclick = () => newProject();
+$('pDup').onclick = () => { const d = snapshot(); newProject(d); $('projName').value = ($('projName').value || 'پڕۆژە') + ' (کۆپی)'; save(); };
+$('pDel').onclick = () => {
+  const name = db.list[db.current]?.name || '';
+  if (!confirm(`پڕۆژەی «${name}» بە یەکجاری بسڕدرێتەوە؟ ناگەڕێتەوە.`)) return;
+  delete db.list[db.current];
+  const ids = Object.keys(db.list);
+  ids.length ? openProject(ids[0]) : newProject();
+};
+$('pExp').onclick = () => {
+  const name = ($('projName').value.trim() || 'project').replace(/[\\/:*?"<>|]/g, '_');
+  const blob = new Blob([JSON.stringify({app: 'civil-calc', version: 2, name, data: snapshot()}, null, 1)], {type: 'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.json'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$('pImp').onchange = async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
-    const d = JSON.parse(localStorage.getItem('civilCalc')); if (!d) return;
-    for (const k in d.vals) if ($(k)) $(k).type === 'checkbox' ? ($(k).checked = d.vals[k]) : ($(k).value = d.vals[k]);
-    rooms = d.rooms || []; mode = d.mode || 'quick'; bgImg = d.bgImg || null;
-  } catch(e){}
+    const j = JSON.parse(await file.text());
+    if (j.app !== 'civil-calc' || !j.data || !j.data.vals) throw 0;
+    newProject(j.data);
+  } catch (err) { alert('ئەم پەڕگەیە پڕۆژەیەکی ئەم ماڵپەڕە نییە.'); }
+};
+
+/* ---------------- undo / redo ---------------- */
+let hist = [], hpos = -1, recTimer;
+function resetHistory(){ hist = []; hpos = -1; updateUndo(); }
+function record(){
+  clearTimeout(recTimer);
+  recTimer = setTimeout(() => {
+    const s = JSON.stringify({mode, plans, vals: readVals()});
+    if (s === hist[hpos]) return;
+    hist = hist.slice(0, hpos + 1); hist.push(s);
+    if (hist.length > 80) hist.shift();
+    hpos = hist.length - 1; updateUndo();
+  }, 350);
 }
+function stepHistory(dir){
+  clearTimeout(recTimer);
+  const i = hpos + dir; if (i < 0 || i >= hist.length) return;
+  hpos = i; const keepF = curF;
+  applySnapshot(Object.assign(JSON.parse(hist[i]), {bgImg}));
+  useFloor(keepF); updateUndo();
+}
+function updateUndo(){ $('uUndo').disabled = hpos <= 0; $('uRedo').disabled = hpos >= hist.length - 1; }
+$('uUndo').onclick = () => stepHistory(-1);
+$('uRedo').onclick = () => stepHistory(1);
+document.addEventListener('keydown', e => {
+  if (!(e.ctrlKey || e.metaKey) || ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey){ e.preventDefault(); stepHistory(-1); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)){ e.preventDefault(); stepHistory(1); }
+});
+
+/* ---------------- inputs ---------------- */
 document.querySelector('.inputs').addEventListener('input', e => {
   const id = e.target.id;
   if (id === 'imgW' || id === 'imgOp'){ drawPlan(); save(); return; }
-  if (!e.target.closest('#roomList') && !['addW','addH','planImg'].includes(id)) calc();
+  if (id === 'floors'){ useFloor(curF); }
+  if (!e.target.closest('#roomList') && !SKIP.has(id)) calc();
 });
 
 /* plan picture: shrink to ≤1600 px so it fits in browser storage */
@@ -834,10 +1087,28 @@ $('planImg').addEventListener('change', e => {
 });
 $('imgDel').onclick = () => { bgImg = null; $('imgDel').hidden = true; drawPlan(); save(); };
 
+/* ---------------- first visit guide ---------------- */
+function showIntro(on = true){ $('intro').hidden = !on; }
+$('intro').addEventListener('click', e => {
+  const t = e.target.closest('[data-tpl]');
+  if (t){ showIntro(false); loadTemplate(t.dataset.tpl); return; }
+  if (e.target.id === 'intro' || e.target.closest('#introSkip')) showIntro(false);
+});
+$('helpBtn').onclick = () => showIntro(true);
+
 /* if the 3D library can't load (no internet), say so instead of spinning forever */
 setTimeout(() => { const l = $('vload'); if (l) l.textContent = '⚠️ نمایشی 3D بار نەبوو. پەیوەندیی ئینتەرنێت بپشکنە و پەڕەکە نوێ بکەرەوە.'; }, 15000);
 
-load(); $('imgDel').hidden = !bgImg; drawPlan(); renderRoomList(); setMode(mode);
+/* ---------------- start ---------------- */
+(function start(){
+  try { db = JSON.parse(localStorage.getItem(STORE)) || db; } catch (e) {}
+  if (!db.list || !Object.keys(db.list).length){
+    db = {current: null, list: {}};
+    let old = null; try { old = JSON.parse(localStorage.getItem('civilCalc')); } catch (e) {}   // data from the first version
+    if (old){ newProject(old); $('projName').value = $('projName').value || 'پڕۆژەی یەکەم'; save(); }
+    else { newProject(); showIntro(true); }
+  } else openProject(db.list[db.current] ? db.current : Object.keys(db.list)[0]);
+})();
 </script>
 
 <!-- ======================= 3D VIEWER ======================= -->
@@ -1113,11 +1384,17 @@ function balcony(r, o, yb, done){
   }
 }
 // pick a room for a U-shaped staircase (2.5 m × 3 m, needs room ≥ that)
+// the stair must fit in a ground-floor room and stay inside every floor it serves
 function stairSpot(){
-  const r = (L.rooms || []).filter(r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6).sort((a, b) => a.w * a.h - b.w * b.h)[0];
-  if (!r) return null;
-  const alongZ = r.h >= 6 && r.w >= 5, sx = alongZ ? 5 : 6, sz = alongZ ? 6 : 5;
-  return {x0: r.x + r.w - sx, x1: r.x + r.w, y0: r.y, y1: r.y + sz, alongZ};
+  const Fs = L.floors, N = Fs.length;
+  const fits = s => { for (let f = 0; f < N; f++) for (let x = s.x0; x < s.x1; x++) for (let y = s.y0; y < s.y1; y++) if (!Fs[f].cellSet.has(x + ',' + y)) return false; return true; };
+  const cands = (Fs[0].rooms || []).filter(r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6).sort((a, b) => a.w * a.h - b.w * b.h);
+  for (const r of cands){
+    const alongZ = r.h >= 6 && r.w >= 5, sx = alongZ ? 5 : 6, sz = alongZ ? 6 : 5;
+    const s = {x0: r.x + r.w - sx, x1: r.x + r.w, y0: r.y, y1: r.y + sz, alongZ};
+    if (fits(s)) return s;
+  }
+  return null;
 }
 function stairs(st, yb, H, m){
   const x0 = X(st.x0) + .1, x1 = X(st.x1) - .1, z0 = Z(st.y0) + .1, z1 = Z(st.y1) - .1;
@@ -1172,103 +1449,103 @@ function buildParts(){
   root.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.isSprite){ o.material.map.dispose(); o.material.dispose(); } });
   scene.remove(root); root = new THREE.Group(); scene.add(root); buckets = new Map();
   L = APP.layout; const p = APP.params;
-  if (!L.cells.length) return;
-  cx = (L.bbox.minX + L.bbox.maxX) * .25; cz = (L.bbox.minY + L.bbox.maxY) * .25;
+  if (p.empty) return;
+  const bb = L.union.bbox, Fs = L.floors, F0 = Fs[0];
+  cx = (bb.minX + bb.maxX) * .25; cz = (bb.minY + bb.maxY) * .25;
   const N = p.N, H = p.H, t = p.t, PL = .45;            // PL = plinth height above ground
   const VF = Math.min(viewFloors || N, N);
-  const rects = cellRects(L.cells);
   const stair = N > 1 ? stairSpot() : null;          // slabs above a stair get an opening
-  const holed = stair ? cellRects(L.cells.filter(([x, y]) => !(x >= stair.x0 && x < stair.x1 && y >= stair.y0 && y < stair.y1))) : rects;
+  const inStair = ([x, y]) => stair && x >= stair.x0 && x < stair.x1 && y >= stair.y0 && y < stair.y1;
+  const rectsOf = (cells, hole) => cellRects(hole ? cells.filter(c => !inStair(c)) : cells);
   const facade = style.facade === 'stone' ? M.cladding : M.ext;
   const done = stage === 'done', hasWalls = stage === 'walls' || done, hasFrame = stage !== 'found';
-  const front = L.runs.filter(r => r.ext && r.o === 'h' && r.out === 1).sort((a, b) => b.len - a.len)[0];
-  const sizeX = (L.bbox.maxX - L.bbox.minX) * .5, sizeZ = (L.bbox.maxY - L.bbox.minY) * .5;
+  const sizeX = (bb.maxX - bb.minX) * .5, sizeZ = (bb.maxY - bb.minY) * .5;
 
   ground.material = done ? M.grass : M.dirt;
 
   // --- foundation stage
   if (stage === 'found'){
-    if (p.foundType === 'raft') box(M.concrete, (X(L.bbox.minX) + X(L.bbox.maxX)) / 2, .03 - p.raftT / 2, (Z(L.bbox.minY) + Z(L.bbox.maxY)) / 2, sizeX + 1, p.raftT, sizeZ + 1);
+    if (p.foundType === 'raft') box(M.concrete, (X(bb.minX) + X(bb.maxX)) / 2, .03 - p.raftT / 2, (Z(bb.minY) + Z(bb.maxY)) / 2, sizeX + 1, p.raftT, sizeZ + 1);
     else if (p.foundType === 'isolated'){
       // pad footings sized from their load, tied together by ground beams
       p.footings.forEach(({p: [px, pz], B, h}) => box(M.concrete, X(px), .03 - h / 2, Z(pz), B, h, B));
-      L.beams.forEach(r => runBox(r, -.15, r.len + .15, -.3, .03, .3, M.concrete));
+      L.tieBeams.forEach(r => runBox(r, -.15, r.len + .15, -.3, .03, .3, M.concrete));
     }
-    else L.runs.forEach(r => runBox(r, -p.stripW / 2, r.len + p.stripW / 2, .03 - p.stripD, .03, p.stripW, M.concrete));
+    else F0.runs.forEach(r => runBox(r, -p.stripW / 2, r.len + p.stripW / 2, .03 - p.stripD, .03, p.stripW, M.concrete));
     L.colPts.forEach(([px, pz]) => box(M.concrete, X(px), (.03 + PL) / 2, Z(pz), p.a, PL, p.a));
     starterBars(L.colPts, PL, p.a, 1.1);
   }
 
   // --- ground floor slab on plinth
   if (hasFrame){
-    slab(rects, 0, PL, M.concrete);
+    slab(cellRects(F0.cells), 0, PL, M.concrete);
     if (done){
-      L.runs.filter(r => r.ext).forEach(r => runBox(r, r.o === 'h' ? -.14 : 0, r.len + (r.o === 'h' ? .14 : 0), 0, PL, .28, M.stone));
+      F0.runs.filter(r => r.ext).forEach(r => runBox(r, r.o === 'h' ? -.14 : 0, r.len + (r.o === 'h' ? .14 : 0), 0, PL, .28, M.stone));
       // paved yard + boundary wall (حەوش) with a gate opening at the front
       if (p.yard){
-      const mx = (X(L.bbox.minX) + X(L.bbox.maxX)) / 2, mz = (Z(L.bbox.minY) + Z(L.bbox.maxY)) / 2;
-      const yw = sizeX + 7, yd = sizeZ + 9, wh = 1.8;
-      box(M.paving, mx, .02, mz + 1, yw, .04, yd);
-      const x0 = mx - yw / 2, x1 = mx + yw / 2, z0 = mz + 1 - yd / 2, z1 = mz + 1 + yd / 2, gate = 3.2;
-      const yardWall = (ax, az, bx, bz) => {
-        const len = Math.hypot(bx - ax, bz - az), horiz = az === bz;
-        box(facade, (ax + bx) / 2, wh / 2, (az + bz) / 2, horiz ? len + .2 : .2, wh, horiz ? .2 : len);
-        box(M.trim, (ax + bx) / 2, wh + .04, (az + bz) / 2, horiz ? len + .28 : .28, .08, horiz ? .28 : len);
-      };
-      yardWall(x0, z0, x1, z0); yardWall(x0, z0, x0, z1); yardWall(x1, z0, x1, z1);
-      yardWall(x0, z1, mx - gate / 2, z1); yardWall(mx + gate / 2, z1, x1, z1);
-      [mx - gate / 2 - .25, mx + gate / 2 + .25].forEach(px => box(M.stone, px, (wh + .4) / 2, z1, .5, wh + .4, .5));
-      box(M.steel, mx, 1.05, z1, gate, 1.9, .05);
+        const mx = (X(bb.minX) + X(bb.maxX)) / 2, mz = (Z(bb.minY) + Z(bb.maxY)) / 2;
+        const yw = sizeX + 7, yd = sizeZ + 9, wh = 1.8;
+        box(M.paving, mx, .02, mz + 1, yw, .04, yd);
+        const x0 = mx - yw / 2, x1 = mx + yw / 2, z0 = mz + 1 - yd / 2, z1 = mz + 1 + yd / 2, gate = 3.2;
+        const yardWall = (ax, az, bx, bz) => {
+          const len = Math.hypot(bx - ax, bz - az), horiz = az === bz;
+          box(facade, (ax + bx) / 2, wh / 2, (az + bz) / 2, horiz ? len + .2 : .2, wh, horiz ? .2 : len);
+          box(M.trim, (ax + bx) / 2, wh + .04, (az + bz) / 2, horiz ? len + .28 : .28, .08, horiz ? .28 : len);
+        };
+        yardWall(x0, z0, x1, z0); yardWall(x0, z0, x0, z1); yardWall(x1, z0, x1, z1);
+        yardWall(x0, z1, mx - gate / 2, z1); yardWall(mx + gate / 2, z1, x1, z1);
+        [mx - gate / 2 - .25, mx + gate / 2 + .25].forEach(px => box(M.stone, px, (wh + .4) / 2, z1, .5, wh + .4, .5));
+        box(M.steel, mx, 1.05, z1, gate, 1.9, .05);
       }
     }
   }
 
-  // --- floors
+  // --- floors (each with its own plan)
   if (hasFrame) for (let f = 0; f < VF; f++){
-    const yb = PL + f * H, top = f === VF - 1, roofHidden = top && cut;
-    if (done) slab(f >= 1 ? holed : rects, yb + .001, yb + .012, M.tiles);
+    const F = Fs[f], yb = PL + f * H, topShown = f === VF - 1, roofHidden = topShown && cut, yr = yb + H;
+    if (done) slab(rectsOf(F.cells, f >= 1), yb + .001, yb + .012, M.tiles);
     if (stair && f < N - 1) stairs(stair, yb, H, done ? M.trim : M.concrete);
-    if (f >= 1 && front) openingsFor(front, f, true).filter(o => o.type === 'bdoor').forEach(o => balcony(front, o, yb, done));
+    if (f >= 1 && F.front) openingsFor(F.front, f, true).filter(o => o.type === 'bdoor').forEach(o => balcony(F.front, o, yb, done));
     if (!done){
-      L.colPts.forEach(([px, pz]) => box(M.concrete, X(px), yb + (H - t) / 2, Z(pz), p.a, H - t, p.a));
-      L.beams.forEach(r => runBox(r, -p.b / 2, r.len + p.b / 2, yb + H - p.d, yb + H - t, p.b, M.concrete));
+      F.cols.forEach(([px, pz]) => box(M.concrete, X(px), yb + (H - t) / 2, Z(pz), p.a, H - t, p.a));
+      F.beams.forEach(r => runBox(r, -p.b / 2, r.len + p.b / 2, yb + H - p.d, yb + H - t, p.b, M.concrete));
     }
     if (!roofHidden){
-      slab(f < N - 1 ? holed : rects, yb + H - t, yb + H, done ? M.trim : M.concrete);
-      L.runs.filter(r => r.ext).forEach(r => {
+      slab(rectsOf(F.slabCells, f < N - 1), yb + H - t, yr, done ? M.trim : M.concrete);
+      F.slabEdge.forEach(r => {
         const th = done ? .26 : p.b, e = r.o === 'h' ? th / 2 : 0;
-        runBox(r, -e, r.len + e, yb + H - t - (done ? .03 : 0), yb + H + (done ? .03 : 0), th, done ? M.trim : M.concrete);
+        runBox(r, -e, r.len + e, yr - t - (done ? .03 : 0), yr + (done ? .03 : 0), th, done ? M.trim : M.concrete);
       });
-    }
-    if (hasWalls){
-      L.runs.forEach(r => {
-        const th = r.ext ? .2 : .15, ops = openingsFor(r, f, r === front);
-        wallRun(r, yb, H - t - (done ? .03 : 0), th, done ? (r.ext ? facade : M.int) : M.block, ops);
-        if (done) ops.forEach(o => (o.type === 'win' || o.type === 'bdoor') ? windowAt(r, o, yb, th) : o.type === 'door' && doorAt(r, o, yb, th, PL));
-      });
-    }
-    // roof
-    if (top && VF === N && !cut){
-      const yr = yb + H;
-      if (done) slab(rects, yr, yr + .03, M.roof);
-      if (hasWalls) L.runs.filter(r => r.ext).forEach(r => {
+      // roof / terrace: the part of this slab not covered by the floor above
+      const showAbove = f + 1 < VF;
+      if (done) slab(cellRects(showAbove ? F.roofCells : F.slabCells), yr, yr + .03, M.roof);
+      if (hasWalls) (showAbove ? F.parapet : F.slabEdge).forEach(r => {
         const e = r.o === 'h' ? .1 : 0;
         runBox(r, -e, r.len + e, yr, yr + .95, .2, done ? facade : M.block);
         if (done) runBox(r, -e - .04, r.len + e + .04, yr + .95, yr + 1.02, .3, M.trim);
       });
-      if (stage === 'frame') starterBars(L.colPts, yr, p.a, .9);
-      if (done){  // water tanks on a steel stand — typical on local rooftops
-        const tx = X(L.bbox.minX) + 1.6, tz = Z(L.bbox.minY) + 1.6;
-        box(M.steel, tx + .7, yr + .25, tz, 2.6, .08, 1.3);
-        [0, 1.4].forEach(dx => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 1.25, 32), M.tank); c.position.set(tx + dx, yr + .9, tz); c.castShadow = c.receiveShadow = true; root.add(c); });
-      }
+      if (topShown && stage === 'frame') starterBars(F.cols, yr, p.a, .9);
+    }
+    if (hasWalls){
+      F.runs.forEach(r => {
+        const th = r.ext ? .2 : .15, ops = openingsFor(r, f, r === F.front);
+        wallRun(r, yb, H - t - (done ? .03 : 0), th, done ? (r.ext ? facade : M.int) : M.block, ops);
+        if (done) ops.forEach(o => (o.type === 'win' || o.type === 'bdoor') ? windowAt(r, o, yb, th) : o.type === 'door' && doorAt(r, o, yb, th, PL));
+      });
+    }
+    // water tanks on a steel stand — typical on local rooftops
+    if (f === N - 1 && VF === N && !cut && done){
+      const [tcx, tcy] = F.cells.reduce((m, c) => (c[0] + c[1] < m[0] + m[1] ? c : m), F.cells[0]);
+      const tx = X(tcx) + 1.6, tz = Z(tcy) + 1.6;
+      box(M.steel, tx + .7, yr + .25, tz, 2.6, .08, 1.3);
+      [0, 1.4].forEach(dx => { const c = new THREE.Mesh(new THREE.CylinderGeometry(.55, .55, 1.25, 32), M.tank); c.position.set(tx + dx, yr + .9, tz); c.castShadow = c.receiveShadow = true; root.add(c); });
     }
   }
 
   // room names when looking inside
   if (cut && hasWalls){
     const yb = PL + (VF - 1) * H, hgt = .062;   // constant on-screen size
-    L.rooms.forEach((r, i) => label(r.name || `ژووری ${i + 1}`, `${(r.w * r.h * .25).toLocaleString('en-US', {maximumFractionDigits: 1})} م²`, X(r.x + r.w / 2), yb + 1.3, Z(r.y + r.h / 2), hgt));
+    Fs[VF - 1].rooms.forEach((r, i) => label(r.name || `ژووری ${i + 1}`, `${(r.w * r.h * .25).toLocaleString('en-US', {maximumFractionDigits: 1})} م²`, X(r.x + r.w / 2), yb + 1.3, Z(r.y + r.h / 2), hgt));
   }
 
   // shadows sized to the house
@@ -1281,7 +1558,8 @@ function buildParts(){
   if (key !== lastKey){ lastKey = key; frameCamera(); }
 }
 function frameCamera(high = cut){
-  const p = window.APP.params, sizeX = (L.bbox.maxX - L.bbox.minX) * .5, sizeZ = (L.bbox.maxY - L.bbox.minY) * .5;
+  if (!L || !L.union) return;
+  const p = window.APP.params, bb = L.union.bbox, sizeX = (bb.maxX - bb.minX) * .5, sizeZ = (bb.maxY - bb.minY) * .5;
   const h = .45 + p.N * p.H, R = Math.hypot(sizeX, sizeZ, h) * .5;
   const dist = R / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.15 / Math.min(1, camera.aspect);
   controls.target.set(0, h * .4, 0);
