@@ -163,7 +163,19 @@ function renderRoomList(){
 
 /* ---------------- calculation + results (numbers come from estimate.js) ---------------- */
 const r3 = x => Math.round(x / 1000) * 1000;
-const fR = (lo, hi) => hi >= 1e6 ? `${f(lo / 1e6, hi < 1e8 ? 1 : 0)} – ${f(hi / 1e6, hi < 1e8 ? 1 : 0)} ${t('million')}` : `${f(r3(lo))} – ${f(r3(hi))}`;
+/* money: every price is entered and computed in dinars; only the display switches to dollars */
+const isUSD = () => $('cur').value === 'USD';
+const rate = () => Math.max(1, v('rate'));
+const money = x => isUSD() ? '$' + f(Math.round(x / rate())) : f(r3(x));
+const unitPrice = x => isUSD() ? '$' + f(x / rate(), x / rate() < 10 ? 2 : 0) : f(x);
+const fR = (lo, hi) => {
+  if (isUSD()){
+    const L = lo / rate(), Hh = hi / rate(), step = Hh >= 10000 ? 100 : 1;
+    // dir=ltr keeps "low – high" in reading order inside right-to-left text
+    return `<span dir="ltr">$${f(Math.round(L / step) * step)} – $${f(Math.round(Hh / step) * step)}</span>`;
+  }
+  return hi >= 1e6 ? `${f(lo / 1e6, hi < 1e8 ? 1 : 0)} – ${f(hi / 1e6, hi < 1e8 ? 1 : 0)} ${t('million')}` : `${f(r3(lo))} – ${f(r3(hi))}`;
+};
 let resTab = 'mat';
 
 function readOptions(){
@@ -205,7 +217,7 @@ function calc(){
       <span>${t('g_win')}: <b>${e.winN}</b> · ${t('g_doors')}: <b>${e.doors}</b></span>
     </div>
     <div class="stats">
-      <div class="stat money" style="--c:#f28c28"><div class="l">${t('s_cost')}</div><div class="v">${fR(e.lo, e.hi)}</div>
+      <div class="stat money" style="--c:#f28c28"><div class="l">${t('s_cost', {c: t(isUSD() ? 'cur_usd' : 'cur_iqd')})} <button type="button" class="swap noprint" data-swap title="${t('cur_swap')}">⇄ ${isUSD() ? 'IQD' : '$'}</button></div><div class="v">${fR(e.lo, e.hi)}</div>
         <div class="l">${t('s_perm2')}: ${fR(e.lo / ba, e.hi / ba)}</div>${o.P.labor <= 0 ? `<div class="l warnl">${t('s_nolabor')}</div>` : ''}</div>
       <div class="stat" style="--c:#a9b7c6"><div class="l">${t('s_conc')}</div><div class="v">${f(e.conc)} m³</div><div class="l">${t('s_trucks', {n: Math.ceil(e.conc / 9)})}</div></div>
       <div class="stat" style="--c:#e07a5f"><div class="l">${t('s_steel')}</div><div class="v">${f(e.steel / 1000, 1)} t</div><div class="l">${f(e.steel / ba)} ${t('s_kgm2')}</div></div>
@@ -218,9 +230,9 @@ function calc(){
     ${panel('mat', `<div class="card">
       <h2>${t('mat_title')}</h2>
       <table><thead><tr><th>${t('th_item')}</th><th>${t('th_qty')}</th><th>${t('th_unit')}</th><th>${t('th_price')}</th><th>${t('th_cost')}</th><th class="noprint"></th></tr></thead>
-      ${e.groups.map(g => `<tbody><tr class="grp"><td colspan="4">${t('grp_' + g.k)}</td><td class="n">${f(r3(g.sum))}</td><td class="noprint"></td></tr>
-        ${g.list.map(m => `<tr><td>${t('m_' + m.k)}</td><td class="n">${qf(m.q, m.u)}</td><td>${t('un_' + m.u)}</td><td class="n">${f(m.p)}</td><td class="n">${f(r3(m.c))}</td><td class="noprint"><div class="bar"><i style="width:${m.c / maxC * 100}%"></i></div></td></tr>`).join('')}</tbody>`).join('')}
-      <tfoot><tr><td colspan="4">${t('total')}</td><td class="n">${f(r3(e.total))}</td><td></td></tr>
+      ${e.groups.map(g => `<tbody><tr class="grp"><td colspan="4">${t('grp_' + g.k)}</td><td class="n">${money(g.sum)}</td><td class="noprint"></td></tr>
+        ${g.list.map(m => `<tr><td>${t('m_' + m.k)}</td><td class="n">${qf(m.q, m.u)}</td><td>${t('un_' + m.u)}</td><td class="n">${unitPrice(m.p)}</td><td class="n">${money(m.c)}</td><td class="noprint"><div class="bar"><i style="width:${m.c / maxC * 100}%"></i></div></td></tr>`).join('')}</tbody>`).join('')}
+      <tfoot><tr><td colspan="4">${t('total')}</td><td class="n">${money(e.total)}</td><td></td></tr>
       <tr><td colspan="4">${t('range')}</td><td class="n">${fR(e.lo, e.hi)}</td><td></td></tr></tfoot></table>
       <p class="hint">${t('waste_note')}</p>
       <div class="row noprint" style="margin-top:12px"><button class="btn" type="button" onclick="printReport()">${t('pdf_btn')}</button></div>
@@ -257,6 +269,7 @@ function calc(){
 }
 window.addEventListener('stylechange', () => calc());
 $('results').addEventListener('click', ev => {
+  if (ev.target.closest('[data-swap]')){ $('cur').value = isUSD() ? 'IQD' : 'USD'; calc(); return; }
   const b = ev.target.closest('.rtab'); if (!b) return;
   resTab = b.dataset.t;
   document.querySelectorAll('.rtab').forEach(x => x.classList.toggle('on', x === b));
