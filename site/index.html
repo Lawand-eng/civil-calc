@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خەمڵێنەری کەرەستەی بیناسازی</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="logo">🏗️</div>
+  <div>
+    <h1>خەمڵێنەری کەرەستەی بیناسازی</h1>
+    <p>قەبارەی خانووەکەت بنووسە یان خەریتەکەی بکێشە — بە 3D دەیبینیت و بڕی کۆنکرێت، شیش، بلۆک، گەچ و تێچووی دەزانیت.</p>
+  </div>
+  <button type="button" class="btn alt helpbtn" id="helpBtn" title="ڕێنمایی">❔ ڕێنمایی</button>
+</header>
+
+<div class="modal" id="intro" hidden>
+  <div class="mcard">
+    <h2>👋 بەخێربێیت</h2>
+    <ol>
+      <li><b>خانووەکەت دیاری بکە:</b> قەبارەی خێرا، کێشانی خەریتە (دەتوانیت وێنەی خەریتەکەت بار بکەیت)، یان نموونەیەکی ئامادە.</li>
+      <li><b>ڕێکی بخە:</b> ژمارەی نهۆم، جۆری سەقف و بناغە، و نرخی ناوچەکەی خۆت.</li>
+      <li><b>ئەنجام:</b> 3D، بڕی کەرەستە، تێچوو، خشتەی کات و ڕاپۆرتی PDF.</li>
+    </ol>
+    <p>بە نموونەیەکی ئامادە دەست پێ بکە:</p>
+    <div class="tplgrid">
+      <button type="button" data-tpl="100"><b>100 م²</b><small>2 ژوور، هۆڵ، چێشتخانە</small></button>
+      <button type="button" data-tpl="150"><b>150 م²</b><small>3 ژوور، هۆڵ، میوان</small></button>
+      <button type="button" data-tpl="200"><b>200 م²</b><small>3 ژوور، 2 حەمام، کۆگا</small></button>
+      <button type="button" data-tpl="250"><b>250 م²</b><small>3 ژوور، ژووری کار، کۆگا</small></button>
+    </div>
+    <button type="button" class="btn alt" id="introSkip" style="width:100%;margin-top:12px">خۆم دەست پێ دەکەم</button>
+  </div>
+</div>
+
+<main>
+  <!-- ============ INPUTS ============ -->
+  <section class="inputs">
+    <div class="card">
+      <div class="projbar">
+        <select id="projSel" title="پڕۆژەکانت"></select>
+        <button type="button" id="pNew" title="پڕۆژەی نوێ">＋</button>
+        <button type="button" id="pDup" title="کۆپیکردنی ئەم پڕۆژەیە">⧉</button>
+        <button type="button" id="pExp" title="پاشەکەوتکردن وەک پەڕگە (بۆ ناردن یان پاراستن)">⬇</button>
+        <label title="کردنەوەی پەڕگەی پڕۆژە">⬆<input type="file" id="pImp" accept=".json,application/json" hidden></label>
+        <button type="button" id="pDel" title="سڕینەوەی ئەم پڕۆژەیە">🗑</button>
+        <span class="sep"></span>
+        <button type="button" id="uUndo" title="گەڕانەوە (Ctrl+Z)" disabled>↶</button>
+        <button type="button" id="uRedo" title="دووبارەکردنەوە (Ctrl+Y)" disabled>↷</button>
+      </div>
+      <p class="hint" id="saveWarn" hidden style="color:#ff8a80">⚠ پاشەکەوت نەکرا: شوێنی وێبگەڕەکە پڕە. وێنەی خەریتەکە لاببە یان پڕۆژەیەکی کۆن بسڕەوە.</p>
+      <div class="grid2" style="margin-bottom:14px">
+        <label>ناوی پڕۆژە<input id="projName" type="text" placeholder="بۆ نموونە: خانووی ئازادی"></label>
+        <label>ناوی خاوەن<input id="owner" type="text"></label>
+      </div>
+      <h2>📐 شێوەی خانوو</h2>
+      <div class="tabs">
+        <button id="tabQuick" class="on" onclick="setMode('quick')">قەبارەی خێرا</button>
+        <button id="tabPlan" onclick="setMode('plan')">کێشانی خەریتە</button>
+      </div>
+
+      <div id="quickBox">
+        <div class="grid2">
+          <label>درێژی خانوو (م)<input id="L" type="number" value="15" min="3" step="0.5"></label>
+          <label>پانی خانوو (م)<input id="W" type="number" value="10" min="3" step="0.5"></label>
+        </div>
+        <p class="hint">خانووەکە بە خۆکار دابەشی ژووری نزیکەی ٤.٥ مەتری دەکرێت.</p>
+      </div>
+
+      <div id="planBox" hidden>
+        <div class="tpls">نموونەی ئامادە:
+          <button type="button" class="btn alt" onclick="loadTemplate(100)">100 م²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(150)">150 م²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(200)">200 م²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(250)">250 م²</button>
+        </div>
+        <div class="ftabs" id="fTabs"></div>
+        <p class="hint" id="sameWrap" hidden><label style="display:inline"><input type="checkbox" id="sameBelow">ئەم نهۆمە وەک نهۆمی خوارەوەیە</label> — هەر دەستکارییەک بکەیت، نەخشەیەکی جیای بۆ دروست دەبێت.</p>
+        <p class="hint">لەسەر تۆڕەکە ڕابکێشە بۆ کێشانی ژوور (هەر چوارگۆشەیەک ٠.٥ م). دیواری هاوبەشی دوو ژوور یەکجار حساب دەکرێت. هێڵی پچڕپچڕ نەهۆمی خوارەوەیە.</p>
+        <div class="imgbar">
+          <label class="btn alt" style="cursor:pointer;margin:0">📷 وێنەی خەریتە<input id="planImg" type="file" accept="image/*" hidden></label>
+          <label>پانی ڕاستەقینەی وێنەکە (م)<input id="imgW" type="number" value="15" step="0.5" min="1"></label>
+          <label>ڕوونی<input id="imgOp" type="range" min="0.1" max="1" step="0.05" value="0.6"></label>
+          <button class="btn warn" id="imgDel" type="button" title="لابردنی وێنە" hidden>✕</button>
+        </div>
+        <button class="btn alt" type="button" id="planBig" style="width:100%;margin-bottom:8px" onclick="document.body.classList.toggle('planFull'); this.textContent = document.body.classList.contains('planFull') ? '✓ تەواو — گەڕانەوە' : '⛶ گەورەکردنی خەریتە بۆ کێشانی ورد'">⛶ گەورەکردنی خەریتە بۆ کێشانی ورد</button>
+        <svg id="plan" viewBox="0 0 620 420"></svg>
+        <p class="hint">وێنەی خەریتەکەت بار بکە، پانییە ڕاستەقینەکەی بە مەتر بنووسە، دواتر ژوورەکان بە سەریدا بکێشە. بۆ جوڵاندنی ژوورێک ڕایبکێشە، و لە لیستەکەی خوارەوە پانی و درێژییەکەی بگۆڕە.</p>
+        <div class="row" style="margin-top:8px">
+          <label style="flex:1">پانی (م)<input id="addW" type="number" value="4" step="0.5"></label>
+          <label style="flex:1">درێژی (م)<input id="addH" type="number" value="4" step="0.5"></label>
+          <button class="btn" style="align-self:flex-end" onclick="addRoomNum()">+ ژوور</button>
+        </div>
+        <ul class="rooms" id="roomList"></ul>
+        <div class="row">
+          <button class="btn warn" type="button" onclick="clearFloor()">سڕینەوەی ژوورەکانی ئەم نهۆمە</button>
+        </div>
+      </div>
+
+      <div class="grid2" style="margin-top:12px">
+        <label>ژمارەی نهۆم<input id="floors" type="number" value="2" min="1" max="8"></label>
+        <label>بەرزی نهۆم (م)<input id="H" type="number" value="3.2" step="0.1" min="2.6"></label>
+        <label>جۆری سەقف
+          <select id="slabType"><option value="hordi">هۆردی (بلۆکی)</option><option value="solid">تەواو کۆنکرێت (Solid)</option></select>
+        </label>
+        <label>جۆری بناغە
+          <select id="foundType"><option value="isolated">منفرد (قاعدە)</option><option value="raft">لبشە (Raft)</option><option value="strip">شریتی (Strip)</option></select>
+        </label>
+        <label>جۆری خاک
+          <select id="soil"><option value="10">لاواز (١٠ تەن/م²)</option><option value="15" selected>مامناوەند (١٥ تەن/م²)</option><option value="22">بەهێز / بەردین (٢٢ تەن/م²)</option></select>
+        </label>
+      </div>
+      <p class="hint"><label style="display:inline"><input id="yard" type="checkbox" checked>دیواری حەوش و ڕێگای ناو حەوش حساب بکرێت</label></p>
+
+      <details>
+        <summary>⚙️ پێشکەوتوو (بۆ ئەندازیار)</summary>
+        <div class="grid2">
+          <label>ئەستووری سەقفی تەواو (م)<input id="slabT" type="number" value="0.18" step="0.01"></label>
+          <label>ئەستووری سەقفی هۆردی (م)<input id="hordiT" type="number" value="0.25" step="0.01"></label>
+          <label>ئەستووری لبشە (م)<input id="raftT" type="number" value="0.5" step="0.05"></label>
+          <label>قووڵی هەڵکەندن (م)<input id="digD" type="number" value="1.5" step="0.1"></label>
+          <label>پانی بناغەی شریتی (م)<input id="stripW" type="number" value="0.9" step="0.05"></label>
+          <label>قووڵی بناغەی شریتی (م)<input id="stripD" type="number" value="0.5" step="0.05"></label>
+          <label>پانی جسر (م)<input id="beamB" type="number" value="0.25" step="0.05"></label>
+          <label>قووڵی جسر (م)<input id="beamD" type="number" value="0.5" step="0.05"></label>
+          <label>قەبارەی ستوون (م)<input id="colA" type="number" value="0.3" step="0.05"></label>
+          <label>زۆرترین دووری ستوونەکان (م)<input id="maxSpan" type="number" value="5" step="0.5" min="3"></label>
+          <label>بلۆک لە هەر م²<input id="blockM2" type="number" value="12.5" step="0.5"></label>
+          <label>گەچ (کگم لە هەر م²)<input id="gypKg" type="number" value="11" step="0.5"></label>
+          <label>کێشی کیسەی گەچ (کگم)<input id="gypBag" type="number" value="25"></label>
+        </div>
+        <p class="hint"><label style="display:inline"><input id="readyMix" type="checkbox" checked>کۆنکرێتی ئامادە (ڕێدی میکس) — ئەگەر لاببەیت، چیمەنتۆ، لم و چەو بۆ کۆنکرێتەکەش حساب دەکرێت.</label></p>
+      </details>
+
+      <details>
+        <summary>💰 نرخەکان (دینار)</summary>
+        <p class="hint">ئەمانە تەنها نموونەن — نرخی بازاڕی ناوچەکەی خۆت بنووسە، خۆکار هەڵدەگیرێن.</p>
+        <div class="grid2">
+          <label>کۆنکرێت / م³<input id="p_concrete" type="number" value="110000"></label>
+          <label>شیش / تەن<input id="p_steel" type="number" value="1050000"></label>
+          <label>بلۆک / دانە<input id="p_block" type="number" value="450"></label>
+          <label>گەچ / کیسە<input id="p_gyp" type="number" value="3500"></label>
+          <label>چیمەنتۆ / کیسە<input id="p_cement" type="number" value="8000"></label>
+          <label>لم / م³<input id="p_sand" type="number" value="20000"></label>
+          <label>چەو / م³<input id="p_gravel" type="number" value="25000"></label>
+          <label>کاشی / م²<input id="p_tile" type="number" value="15000"></label>
+          <label>بۆیە / لیتر<input id="p_paint" type="number" value="5000"></label>
+          <label>بلۆکی هۆردی / دانە<input id="p_hordi" type="number" value="650"></label>
+          <label>هەڵکەندن / م³<input id="p_dig" type="number" value="6000"></label>
+          <label>عازل / م²<input id="p_wp" type="number" value="9000"></label>
+          <label>بەردی حەلان / م²<input id="p_clad" type="number" value="35000"></label>
+          <label>پەنجەرەی ئەلەمنیۆم / م²<input id="p_win" type="number" value="120000"></label>
+          <label>دەرگای ناوەوە / دانە<input id="p_door" type="number" value="175000"></label>
+          <label>دەرگای سەرەکی / دانە<input id="p_mdoor" type="number" value="650000"></label>
+          <label>مەحەجەری شوشە / م<input id="p_rail" type="number" value="110000"></label>
+          <label>کارەبا / م² بینا<input id="p_elec" type="number" value="22000"></label>
+          <label>ئاو و ئاوەڕۆ / م² بینا<input id="p_plumb" type="number" value="28000"></label>
+          <label>تانکی ئاو / دانە<input id="p_tank" type="number" value="160000"></label>
+          <label>کرێی وەستا / م² بینا<input id="p_labor" type="number" value="0"></label>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ OUTPUT ============ -->
+  <section class="outcol">
+    <div class="print-only" id="printHead">
+      <h1 id="phTitle"></h1>
+      <p id="phMeta"></p>
+      <img id="phImg" alt="">
+    </div>
+    <div class="card viewer-card">
+      <div id="viewer">
+        <div id="vload">⏳ ئامادەکردنی 3D ...</div>
+        <div class="vbar top">
+          <div class="glass vtitle">🏠 نمایشی سێ ڕەهەندی</div>
+          <div class="glass tools">
+            <button id="vPlay" title="نمایشی قۆناغەکانی بیناسازی">▶ نمایش</button>
+            <button id="vPalBtn" title="ڕەنگ و شێوەی دەرەوە">🎨 ڕەنگ</button>
+            <button id="vRot" title="خولانەوەی خۆکار">⟳ خولانەوە</button>
+            <button id="vCut" title="لابردنی سەقف بۆ بینینی ناوەوە">✂ ناوەوە</button>
+            <label>نهۆم <select id="vFloors"></select></label>
+            <button id="vReset" title="گەڕانەوەی کامێرا">⌖</button>
+            <button id="vShot" title="وێنەگرتن">📷</button>
+            <button id="vFull" title="پڕ شاشە">⛶</button>
+          </div>
+        </div>
+        <div class="glass palette" id="vPal" hidden>
+          <div class="pl">ڕووکاری دەرەوە</div><div class="sw" id="swFacade"></div>
+          <div class="pl">چوارچێوەی پەنجەرە</div><div class="sw" id="swFrame"></div>
+        </div>
+        <div class="vhint">ڕاکێشە بۆ سوڕاندن · ویل بۆ نزیککردنەوە · کلیکی ڕاست بۆ جوڵاندن</div>
+        <div class="vbar bottom">
+          <div class="glass seg" id="vStage">
+            <button data-s="found">١ · بناغە</button>
+            <button data-s="frame">٢ · هەیکەل</button>
+            <button data-s="walls">٣ · دیوارکردن</button>
+            <button data-s="done" class="on">٤ · تەواوکراو</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="results"></div>
+  </section>
+</main>
+
+<script src="js/app.js"></script>
+<script src="js/viewer3d.js"></script>
+
+</body>
+</html>
