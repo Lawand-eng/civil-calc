@@ -95,6 +95,21 @@ function drawPlan(preview){
     });
     svg.append(g);
   });
+  // the stair (same spot the 3D view and the quantities use), drawn as treads
+  const st = mode === 'plan' && window.APP?.params.N > 1 ? stairSpotOf(window.APP.layout.floors) : null;
+  if (st){
+    const g = el('g', {'pointer-events': 'none'});
+    const x0 = u2p(st.x0), y0 = u2p(st.y0), x1 = u2p(st.x1), y1 = u2p(st.y1);
+    g.append(el('rect', {x: x0 + 3, y: y0 + 3, width: x1 - x0 - 6, height: y1 - y0 - 6, fill: 'rgba(242,140,40,.18)', stroke: '#f28c28', 'stroke-width': 1.5}));
+    const n = 10;
+    for (let k = 1; k < n; k++){
+      if (st.alongZ){ const y = y0 + (y1 - y0) * k / n; g.append(el('line', {x1: x0 + 5, x2: x1 - 5, y1: y, y2: y, stroke: '#f2a35c', 'stroke-width': 1})); }
+      else { const x = x0 + (x1 - x0) * k / n; g.append(el('line', {x1: x, x2: x, y1: y0 + 5, y2: y1 - 5, stroke: '#f2a35c', 'stroke-width': 1})); }
+    }
+    const lb = el('text', {x: (x0 + x1) / 2, y: (y0 + y1) / 2 + 4, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#ffc58f', stroke: '#0f1822', 'stroke-width': 3, 'paint-order': 'stroke'});
+    lb.textContent = '🪜 ' + t('stair'); g.append(lb);
+    svg.append(g);
+  }
   if (preview){
     const p = norm(preview);
     svg.append(el('rect', {x:u2p(p.x), y:u2p(p.y), width:p.w*U*PX, height:p.h*U*PX, fill:'rgba(242,140,40,.25)', stroke:'#f28c28', 'stroke-width':2, 'stroke-dasharray':'5 4'}));
@@ -265,6 +280,8 @@ function calc(){
 
   window.APP = {layout: B, params: {N, H: o.H, t: o.T, b: o.b, d: e.d, a: o.a, foundType: o.ftype, raftT: o.raftT, stripW: o.stripW, stripD: o.stripD, footings: e.footings, yard: o.yard, empty}};
   window.dispatchEvent(new Event('layoutchange'));
+  $('stairWarn').hidden = mode !== 'plan' || N < 2 || empty || !!stairSpotOf(B.floors);
+  if (mode === 'plan' && !drag && !move) drawPlan();      // refresh the stair drawn on the plan
   save(); record();
 }
 window.addEventListener('stylechange', () => calc());
@@ -309,7 +326,7 @@ function applySnapshot(d){
   for (const k in d.vals || {}) if ($(k) && !SKIP.has(k)) $(k).type === 'checkbox' ? ($(k).checked = d.vals[k]) : ($(k).value = d.vals[k]);
   plans = d.plans && d.plans.length ? d.plans : [d.rooms || []];
   if (!plans[0]) plans[0] = [];
-  bgImg = d.bgImg || null; $('imgDel').hidden = !bgImg;
+  bgImg = d.bgImg || null; setImgUI();
   useFloor(0); setMode(d.mode || 'quick');
 }
 function renderProjects(){
@@ -392,12 +409,12 @@ $('planImg').addEventListener('change', e => {
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
     bgImg = {src: c.toDataURL('image/jpeg', .8), ar: c.width / c.height};
-    URL.revokeObjectURL(img.src); $('imgDel').hidden = false; e.target.value = '';
+    URL.revokeObjectURL(img.src); setImgUI(); e.target.value = '';
     drawPlan(); save();
   };
   img.src = URL.createObjectURL(file);
 });
-$('imgDel').onclick = () => { bgImg = null; $('imgDel').hidden = true; drawPlan(); save(); };
+$('imgDel').onclick = () => { bgImg = null; setImgUI(); drawPlan(); save(); };
 
 /* ---------------- first visit guide ---------------- */
 function showIntro(on = true){ $('intro').hidden = !on; }
@@ -442,6 +459,35 @@ $('pShare').onclick = async () => {
   }
   try { await navigator.clipboard.writeText(url); toast(t('share_copied') + (bgImg ? ' ' + t('share_noimg') : '')); }
   catch (e) { prompt(t('share_prompt'), url); }
+};
+
+/* ---------------- floors stepper ---------------- */
+const stepFloors = d => {
+  $('floors').value = Math.max(1, Math.min(8, floorsN() + d));
+  $('floors').dispatchEvent(new Event('input', {bubbles: true}));
+};
+$('flMinus').onclick = () => stepFloors(-1);
+$('flPlus').onclick = () => stepFloors(1);
+
+/* ---------------- find the rooms in the plan picture (autoplan.js) ---------------- */
+function setImgUI(){ $('imgDel').hidden = $('autoBtn').hidden = $('autoHint').hidden = !bgImg; }
+$('autoBtn').onclick = async () => {
+  if (!bgImg){ toast(t('ad_noimg')); return; }
+  if (rooms.length && !confirm(t('ad_confirm', {n: curF + 1}))) return;
+  toast(t('ad_busy'));
+  await new Promise(r => setTimeout(r, 30));            // let the message paint before the heavy work
+  const img = new Image(); img.src = bgImg.src; await img.decode();
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  const res = detectRooms(g.getImageData(0, 0, c.width, c.height), img.width / Math.max(1, v('imgW')));
+  // keep what fits on the drawing grid
+  const found = res.rooms.filter(r => r.x + r.w <= GW * 2 && r.y + r.h <= GH * 2);
+  if (!found.length){ toast(t('ad_none')); return; }
+  editable();
+  plans[curF] = found.map(r => ({x: r.x, y: r.y, w: r.w, h: r.h, name: t('room_n', {n: r.n})}));
+  rooms = plans[curF]; sel = -1;
+  renderFloorTabs(); drawPlan(); renderRoomList(); calc();
+  toast(t('ad_done', {n: res.roomCount}));
 };
 
 /* ---------------- feedback ---------------- */

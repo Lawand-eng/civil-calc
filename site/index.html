@@ -117,6 +117,10 @@
         <button type="button" id="tabPlan" onclick="setMode('plan')" data-i18n="tab_plan"></button>
       </div>
 
+      <div class="floorsbar"><span data-i18n="floors"></span>
+        <button type="button" class="btn alt" id="flMinus" aria-label="-">−</button><input id="floors" type="number" value="2" min="1" max="8"><button type="button" class="btn alt" id="flPlus" aria-label="+">+</button>
+      </div>
+
       <div id="quickBox">
         <div class="grid2">
           <label><span data-i18n="len_m"></span><input id="L" type="number" value="15" min="3" step="0.5"></label>
@@ -141,6 +145,8 @@
           <label><span data-i18n="img_op"></span><input id="imgOp" type="range" min="0.1" max="1" step="0.05" value="0.6"></label>
           <button class="btn warn" id="imgDel" type="button" data-i18n-title="img_del" hidden>✕</button>
         </div>
+        <button class="btn auto" type="button" id="autoBtn" data-i18n="ad_btn" hidden></button>
+        <p class="hint" id="autoHint" data-i18n="ad_hint" hidden></p>
         <button class="btn alt" type="button" id="planBig" style="width:100%;margin-bottom:8px" data-i18n="plan_big"></button>
         <svg id="plan" viewBox="0 0 620 420"></svg>
         <p class="hint" data-i18n="plan_hint2"></p>
@@ -149,6 +155,8 @@
           <label style="flex:1"><span data-i18n="add_h"></span><input id="addH" type="number" value="4" step="0.5"></label>
           <button class="btn" type="button" style="align-self:flex-end" onclick="addRoomNum()" data-i18n="add_room"></button>
         </div>
+        <p class="hint" data-i18n="stair_tip"></p>
+        <p class="hint warnl" id="stairWarn" data-i18n="stair_none" hidden></p>
         <ul class="rooms" id="roomList"></ul>
         <div class="row">
           <button class="btn warn" type="button" onclick="clearFloor()" data-i18n="clear_floor"></button>
@@ -156,7 +164,6 @@
       </div>
 
       <div class="grid2" style="margin-top:12px">
-        <label><span data-i18n="floors"></span><input id="floors" type="number" value="2" min="1" max="8"></label>
         <label><span data-i18n="floor_h"></span><input id="H" type="number" value="3.2" step="0.1" min="2.6"></label>
         <label><span data-i18n="slab_type"></span>
           <select id="slabType"><option value="hordi" data-i18n="slab_hordi"></option><option value="solid" data-i18n="slab_solid"></option></select>
@@ -271,6 +278,7 @@
 <script src="js/config.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/geometry.js"></script>
+<script src="js/autoplan.js"></script>
 <script src="js/estimate.js"></script>
 <script src="js/app.js"></script>
 <script src="js/viewer3d.js"></script>

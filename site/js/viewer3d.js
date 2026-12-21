@@ -271,18 +271,7 @@
     }
   }
   // pick a room for a U-shaped staircase (2.5 m × 3 m, needs room ≥ that)
-  // the stair must fit in a ground-floor room and stay inside every floor it serves
-  function stairSpot(){
-    const Fs = L.floors, N = Fs.length;
-    const fits = s => { for (let f = 0; f < N; f++) for (let x = s.x0; x < s.x1; x++) for (let y = s.y0; y < s.y1; y++) if (!Fs[f].cellSet.has(x + ',' + y)) return false; return true; };
-    const cands = (Fs[0].rooms || []).filter(r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6).sort((a, b) => a.w * a.h - b.w * b.h);
-    for (const r of cands){
-      const alongZ = r.h >= 6 && r.w >= 5, sx = alongZ ? 5 : 6, sz = alongZ ? 6 : 5;
-      const s = {x0: r.x + r.w - sx, x1: r.x + r.w, y0: r.y, y1: r.y + sz, alongZ};
-      if (fits(s)) return s;
-    }
-    return null;
-  }
+  const stairSpot = () => window.stairSpotOf(L.floors);   // shared with the 2D plan (geometry.js)
   function stairs(st, yb, H, m){
     const x0 = X(st.x0) + .1, x1 = X(st.x1) - .1, z0 = Z(st.y0) + .1, z1 = Z(st.y1) - .1;
     const along = st.alongZ ? z1 - z0 : x1 - x0, across = st.alongZ ? x1 - x0 : z1 - z0;

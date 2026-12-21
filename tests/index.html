@@ -19,6 +19,7 @@
 <script src="../site/js/i18n.js"></script>
 <script src="../site/js/geometry.js"></script>
 <script src="../site/js/estimate.js"></script>
+<script src="../site/js/autoplan.js"></script>
 <script>
 const results = [];
 function test(name, fn){
@@ -136,6 +137,46 @@ test('turning off the yard removes its costs', () => {
 test('labour line appears only when it has a price', () => {
   ok(!run([tpl(150)]).e.groups.some(g => g.list.some(m => m.k === 'labor')));
   ok(run([tpl(150)], {P: {...PRICES, labor: 50000}}).e.groups.some(g => g.list.some(m => m.k === 'labor')));
+});
+
+/* ---------- stairs ---------- */
+test('a room named "پەیژە" becomes the stair', () => {
+  const rs = [room(0, 0, 6, 6, 'هۆڵ'), room(6, 0, 2.5, 3, 'پەیژە'), room(6, 3, 2.5, 3, 'حەمام')];
+  const s = stairSpotOf(buildingOf([rs, rs], 5).floors);
+  ok(s && s.named && s.x0 === 12 && s.y0 === 0, JSON.stringify(s));
+});
+test('no stair on a one-floor house; automatic stair when nothing is named', () => {
+  ok(stairSpotOf(buildingOf([tpl(150)], 5).floors) === null);
+  ok(stairSpotOf(buildingOf([tpl(150), tpl(150)], 5).floors) !== null);
+});
+
+/* ---------- finding rooms in a plan picture ---------- */
+// a 15 m wide drawing: 0.2 m walls, 0.85 m door openings, room names and a thin dimension line
+function drawnPlan(){
+  const c = document.createElement('canvas'); c.width = 900; c.height = 600;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 900, 600);
+  g.strokeStyle = '#000'; g.lineWidth = 12;
+  g.strokeRect(30, 30, 840, 540);
+  g.beginPath(); g.moveTo(450, 30); g.lineTo(450, 250); g.moveTo(450, 300); g.lineTo(450, 570);      // door at 250–300
+  g.moveTo(30, 300); g.lineTo(200, 300); g.moveTo(251, 300); g.lineTo(450, 300); g.stroke();         // door at 200–251
+  g.fillStyle = '#000'; g.font = '14px sans-serif'; g.fillText('Bedroom 12 m²', 150, 150); g.fillText('Hall', 640, 300);
+  g.lineWidth = 1; g.beginPath(); g.moveTo(30, 590); g.lineTo(870, 590); g.stroke(); g.fillText('14.00', 430, 585);
+  return g.getImageData(0, 0, 900, 600);
+}
+test('finds the 3 rooms of a drawn plan (door gaps closed, text ignored)', () => {
+  const r = detectRooms(drawnPlan(), 60);
+  ok(r.roomCount === 3, 'rooms found: ' + r.roomCount);
+});
+test('found rooms cover about the inside area and do not overlap', () => {
+  const r = detectRooms(drawnPlan(), 60);
+  const area = r.rooms.reduce((s, q) => s + q.w * q.h * U * U, 0);
+  ok(area > 100 && area < 135, 'area ' + area);
+  near(wallsOf(r.rooms.map(q => ({...q, name: ''}))).A, area, 1e-9, 'overlap:');
+});
+test('a blank picture finds nothing', () => {
+  const c = document.createElement('canvas'); c.width = 300; c.height = 200;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 300, 200);
+  ok(detectRooms(g.getImageData(0, 0, 300, 200), 20).rooms.length === 0);
 });
 
 /* ---------- translations ---------- */
