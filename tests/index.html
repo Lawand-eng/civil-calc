@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>civil-calc tests</title>
+<style>
+  body{font:14px/1.5 system-ui,sans-serif;margin:24px;background:#0d1218;color:#e8edf3}
+  h1{font-size:20px} .sum{font-size:18px;font-weight:700;margin:8px 0 16px}
+  .ok{color:#3ecf8e} .bad{color:#ff6b6b}
+  li{margin:2px 0} code{color:#ffb36b}
+</style>
+</head>
+<body>
+<h1>civil-calc — automated checks</h1>
+<p>Open this page in a browser (a double-clicked file works). It loads the same geometry and estimate code the site uses.</p>
+<div class="sum" id="sum"></div>
+<ol id="out"></ol>
+
+<script src="../site/js/i18n.js"></script>
+<script src="../site/js/geometry.js"></script>
+<script src="../site/js/estimate.js"></script>
+<script>
+const results = [];
+function test(name, fn){
+  try { fn(); results.push([name, true]); }
+  catch (e) { results.push([name, false, e.message]); }
+}
+function ok(cond, msg){ if (!cond) throw new Error(msg || 'expected true'); }
+function near(a, b, tol, msg){ if (Math.abs(a - b) > tol) throw new Error(`${msg || ''} expected ${b} ± ${tol}, got ${a}`); }
+const room = (xm, ym, wm, hm, name = '') => ({x: xm / U, y: ym / U, w: wm / U, h: hm / U, name});
+const PRICES = {concrete: 110000, steel: 1050000, block: 450, gyp: 3500, cement: 8000, sand: 20000, gravel: 25000, tile: 15000, paint: 5000,
+  hordi: 650, dig: 6000, wp: 9000, clad: 35000, win: 120000, door: 175000, mdoor: 650000, rail: 110000, elec: 22000, plumb: 28000, tank: 160000, labor: 0};
+const OPTS = {N: 2, H: 3.2, hordi: true, T: .25, b: .25, d: .5, a: .3, ftype: 'isolated', soil: 15, dig: 1.5, raftT: .5, stripW: .9, stripD: .5,
+  blockM2: 12.5, gypKg: 11, gypBag: 25, ready: true, yard: true, stone: false, P: PRICES};
+const run = (plans, o = {}) => { const opt = {...OPTS, ...o, N: plans.length}; const B = buildingOf(plans, 5); return {B, e: estimate(B, opt)}; };
+const tpl = k => TEMPLATES[k];
+
+/* ---------- geometry ---------- */
+test('one 10×10 m room: area 100, outer walls 40 m, no inner walls', () => {
+  const w = wallsOf([room(0, 0, 10, 10)]);
+  near(w.A, 100, 1e-9); near(w.Pext, 40, 1e-9); near(w.Pint, 0, 1e-9);
+});
+test('two 5×5 rooms side by side share one wall (counted once)', () => {
+  const w = wallsOf([room(0, 0, 5, 5), room(5, 0, 5, 5)]);
+  near(w.A, 50, 1e-9); near(w.Pext, 30, 1e-9); near(w.Pint, 5, 1e-9);
+});
+test('outline of an L-shape has the right length', () => {
+  const w = wallsOf([room(0, 0, 10, 5), room(0, 5, 5, 5)]);
+  near(boundaryRuns(w.cellSet).reduce((s, r) => s + r.len, 0), 40, 1e-9);
+});
+test('templates: rooms do not overlap and areas match their names', () => {
+  for (const k of [100, 150, 200, 250]){
+    const rs = tpl(k), sum = rs.reduce((s, r) => s + r.w * r.h * U * U, 0);
+    near(wallsOf(rs).A, sum, 1e-9, `template ${k} overlap:`); near(sum, k, 1e-9, `template ${k} area:`);
+  }
+});
+test('quick mode 15×10 m makes a full 150 m² box', () => { near(wallsOf(quickRooms(15, 10)).A, 150, 1e-9); });
+
+/* ---------- structural grid ---------- */
+test('no column spacing is more than the allowed span (5 m)', () => {
+  for (const rs of [quickRooms(15, 10), quickRooms(22, 13), tpl(150), tpl(250)]){
+    const B = buildingOf([rs], 5);
+    const xs = [...new Set(B.colPts.map(p => p[0]))].sort((a, b) => a - b), ys = [...new Set(B.colPts.map(p => p[1]))].sort((a, b) => a - b);
+    for (const list of [xs, ys]) for (let i = 1; i < list.length; i++) ok((list[i] - list[i - 1]) * U <= 5 + 1e-9, `gap ${(list[i] - list[i - 1]) * U} m`);
+  }
+});
+test('every corner of the outline has a column', () => {
+  const B = buildingOf([tpl(200)], 5), has = new Set(B.colPts.map(p => p.join(',')));
+  const {minX, minY, maxX, maxY} = B.union.bbox;
+  for (const c of [[minX, minY], [maxX, minY], [minX, maxY], [maxX, maxY]]) ok(has.has(c.join(',')), 'missing corner ' + c);
+});
+test('15×10 m quick house gets 12 columns (not one per room corner)', () => { ok(buildingOf([quickRooms(15, 10)], 5).colPts.length === 12); });
+test('column loads add up to the slab areas they carry', () => {
+  const B = buildingOf([tpl(150), tpl(150)], 5);
+  near(B.trib.reduce((s, x) => s + x, 0), B.floors.reduce((s, F) => s + F.slabCells.length * U * U, 0), 1e-6);
+});
+
+/* ---------- floors ---------- */
+test('smaller upper floor leaves a terrace with a parapet on the floor below', () => {
+  const lower = tpl(200), upper = lower.filter(r => r.x < 32);
+  const B = buildingOf([lower, upper], 5), [F0, F1] = B.floors;
+  near(F0.roofCells.length * U * U, F0.A - F1.A, 1e-9); ok(F0.parapet.length > 0, 'no parapet'); near(F1.roofCells.length * U * U, F1.A, 1e-9);
+});
+test('columns stop where the upper floor ends', () => {
+  const lower = tpl(200), upper = lower.filter(r => r.x < 32);
+  const B = buildingOf([lower, upper], 5);
+  ok(B.floors[1].cols.length < B.floors[0].cols.length, 'upper floor should have fewer columns');
+});
+
+/* ---------- windows & doors ---------- */
+test('windows never sit on a column', () => {
+  const B = buildingOf([tpl(150)], 5);
+  B.floors[0].runs.filter(r => r.ext).forEach(r => openingsFor(r, 0, false, B.colPts).forEach(o => {
+    B.colPts.forEach(([px, py]) => {
+      const on = r.o === 'h' ? py === r.fixed && px >= r.a && px <= r.b : px === r.fixed && py >= r.a && py <= r.b;
+      if (!on) return;
+      const s = ((r.o === 'h' ? px : py) - r.a) * U;
+      ok(s <= o.s0 || s >= o.s1, `column at ${s} m inside window ${o.s0}–${o.s1}`);
+    });
+  }));
+});
+test('one main door on the ground floor, a balcony door above', () => {
+  const {B} = run([tpl(150), tpl(150)]);
+  const count = (f, type) => B.floors[f].runs.flatMap(r => openingsFor(r, f, r === B.floors[f].front, B.colPts)).filter(o => o.type === type).length;
+  ok(count(0, 'door') === 1, 'main doors: ' + count(0, 'door')); ok(count(1, 'bdoor') === 1, 'balcony doors: ' + count(1, 'bdoor'));
+});
+
+/* ---------- quantities: sanity ranges a site engineer would expect ---------- */
+for (const [name, plans] of [['quick 15×10, 2 floors', [quickRooms(15, 10), quickRooms(15, 10)]], ['template 150, 2 floors', [tpl(150), tpl(150)]],
+                             ['template 250, 1 floor', [tpl(250)]], ['template 100, 3 floors', [tpl(100), tpl(100), tpl(100)]]]){
+  test(`${name}: rebar 25–60 kg/m², frame concrete 0.2–0.6 m³/m²`, () => {
+    const {e} = run(plans, {yard: false});
+    const kg = e.steel / e.builtArea, m3 = e.conc / e.builtArea;
+    ok(kg >= 25 && kg <= 60, `rebar ${kg.toFixed(1)} kg/m²`); ok(m3 >= .2 && m3 <= .6, `concrete ${m3.toFixed(2)} m³/m²`);
+  });
+}
+test('cost range brackets the total', () => { const {e} = run([tpl(150)]); ok(e.total > 0 && e.lo < e.total && e.total < e.hi); });
+test('concrete total equals the sum of its parts', () => { const {e} = run([tpl(150), tpl(150)]); near(e.rows.reduce((s, r) => s + r.vol, 0), e.conc, 1e-6); });
+test('rebar by bar size adds up to the total rebar', () => { const {e} = run([tpl(200), tpl(200)]); near(Object.values(e.bars).reduce((s, x) => s + x, 0), e.steel, 1e-6); });
+test('solid slab uses more concrete than hollow-block slab', () => {
+  const h = run([tpl(150)], {hordi: true, T: .25}).e, s = run([tpl(150)], {hordi: false, T: .18}).e;
+  ok(s.conc > h.conc, `${s.conc} vs ${h.conc}`);
+});
+test('weaker soil gives bigger footings', () => {
+  const area = e => e.footings.reduce((s, q) => s + q.B * q.B, 0);
+  ok(area(run([tpl(150), tpl(150)], {soil: 10}).e) > area(run([tpl(150), tpl(150)], {soil: 22}).e));
+});
+test('stone cladding adds a cladding line and raises the cost', () => {
+  const plain = run([tpl(150)]).e, stone = run([tpl(150)], {stone: true}).e;
+  ok(stone.groups.some(g => g.list.some(m => m.k === 'clad')) && stone.total > plain.total);
+});
+test('turning off the yard removes its costs', () => {
+  const y = run([tpl(150)], {yard: true}).e, n = run([tpl(150)], {yard: false}).e;
+  ok(n.total < y.total && !n.rows.some(r => r.k === 'yard'));
+});
+test('labour line appears only when it has a price', () => {
+  ok(!run([tpl(150)]).e.groups.some(g => g.list.some(m => m.k === 'labor')));
+  ok(run([tpl(150)], {P: {...PRICES, labor: 50000}}).e.groups.some(g => g.list.some(m => m.k === 'labor')));
+});
+
+/* ---------- translations ---------- */
+test('every Kurdish text has an English and an Arabic version', () => {
+  const miss = [];
+  for (const l of ['en', 'ar']) for (const k in I18N.ckb) if (!(k in I18N[l])) miss.push(l + ':' + k);
+  ok(!miss.length, 'missing ' + miss.join(', '));
+});
+test('every text the results use exists', () => {
+  const {e} = run([tpl(150), tpl(150)], {stone: true, P: {...PRICES, labor: 1}});
+  const keys = [...e.groups.flatMap(g => ['grp_' + g.k, ...g.list.flatMap(m => ['m_' + m.k, 'un_' + m.u])]),
+                ...e.rows.map(r => r.k === 'found' ? 'e_found_iso' : 'e_' + r.k), ...e.timeline.rows.map(r => 'tl_' + r.k)];
+  const miss = keys.filter(k => !(k in I18N.ckb));
+  ok(!miss.length, 'missing ' + miss.join(', '));
+});
+
+/* ---------- report ---------- */
+const pass = results.filter(r => r[1]).length;
+document.getElementById('sum').innerHTML = `<span class="${pass === results.length ? 'ok' : 'bad'}">${pass} / ${results.length} passed</span>`;
+document.getElementById('out').innerHTML = results.map(([n, good, err]) =>
+  `<li class="${good ? 'ok' : 'bad'}">${good ? '✔' : '✘'} ${n}${err ? ` — <code>${err.replace(/</g, '&lt;')}</code>` : ''}</li>`).join('');
+document.title = (pass === results.length ? 'PASS ' : 'FAIL ') + pass + '/' + results.length;
+</script>
+</body>
+</html>

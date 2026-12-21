@@ -1,0 +1,40 @@
+# خەمڵێنەری کەرەستەی بیناسازی — Building Materials Estimator
+
+A website that estimates concrete, rebar, blocks, gypsum, cost and schedule for a house, with a realistic 3D view.
+Kurdish (Sorani), English and Arabic.
+
+## Folders
+
+| Path | What |
+|---|---|
+| `site/` | **The website.** This is the folder to publish. |
+| `site/index.html` | Page markup. Text is tagged with `data-i18n` keys. |
+| `site/css/style.css` | All styling (right-to-left and left-to-right). |
+| `site/js/i18n.js` | Translations (ckb / en / ar) and `t()`. |
+| `site/js/geometry.js` | Rooms → walls, slabs, structural grid, windows/doors. Pure, no page access. |
+| `site/js/estimate.js` | Quantities and cost. **All engineering rules of thumb are here** (`RULES`, `WASTE`, `DIST`, kg/m³ per element). Pure. |
+| `site/js/app.js` | The page: inputs, plan editor, projects, undo, share link, results. |
+| `site/js/viewer3d.js` | The 3D view (three.js, loaded from a CDN). |
+| `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | Works offline after the first visit and can be installed as an app. |
+| `tests/index.html` | Automated checks for `geometry.js` and `estimate.js`. |
+
+## Run it
+
+- Quick look: double-click `site/index.html` (needs internet for the 3D library).
+  Offline mode and "install as app" only work when the site is served over http(s).
+- Local server (from this folder): `python -m http.server 8731` then open <http://localhost:8731/site/>.
+
+## Tests
+
+Open `tests/index.html` in a browser (a double-clicked file works). The page title shows `PASS n/n` or `FAIL`.
+Run it after every change to `geometry.js` or `estimate.js`.
+
+## Publish (Netlify)
+
+Drag the **`site`** folder (not the whole project — it contains `.git`) onto the site's **Deploys** page.
+When you change `site/sw.js`'s file list, bump `CACHE` (e.g. `civil-calc-v4`) so visitors get the new files.
+
+## Calibrating with real houses
+
+When real quantities from a finished house are known, compare them with the site's numbers and adjust
+the per-element kg/m³ values and `RULES` in `site/js/estimate.js`. Keep the test ranges in `tests/index.html` in step.

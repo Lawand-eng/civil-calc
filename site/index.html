@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>خەمڵێنەری کەرەستەی بیناسازی</title>
+<meta name="description" content="Building materials estimator with a realistic 3D view — concrete, rebar, blocks, gypsum, cost and schedule.">
+<meta name="theme-color" content="#0d1218">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
 <script type="importmap">
@@ -18,155 +23,165 @@
 <header>
   <div class="logo">🏗️</div>
   <div>
-    <h1>خەمڵێنەری کەرەستەی بیناسازی</h1>
-    <p>قەبارەی خانووەکەت بنووسە یان خەریتەکەی بکێشە — بە 3D دەیبینیت و بڕی کۆنکرێت، شیش، بلۆک، گەچ و تێچووی دەزانیت.</p>
+    <h1 data-i18n="app_title">خەمڵێنەری کەرەستەی بیناسازی</h1>
+    <p data-i18n="app_sub"></p>
   </div>
-  <button type="button" class="btn alt helpbtn" id="helpBtn" title="ڕێنمایی">❔ ڕێنمایی</button>
+  <div class="hdr-tools">
+    <select id="langSel" aria-label="Language">
+      <option value="ckb">کوردی</option>
+      <option value="en">English</option>
+      <option value="ar">العربية</option>
+    </select>
+    <button type="button" class="btn alt" id="helpBtn" data-i18n="help"></button>
+  </div>
 </header>
 
 <div class="modal" id="intro" hidden>
   <div class="mcard">
-    <h2>👋 بەخێربێیت</h2>
+    <h2 data-i18n="intro_title"></h2>
     <ol>
-      <li><b>خانووەکەت دیاری بکە:</b> قەبارەی خێرا، کێشانی خەریتە (دەتوانیت وێنەی خەریتەکەت بار بکەیت)، یان نموونەیەکی ئامادە.</li>
-      <li><b>ڕێکی بخە:</b> ژمارەی نهۆم، جۆری سەقف و بناغە، و نرخی ناوچەکەی خۆت.</li>
-      <li><b>ئەنجام:</b> 3D، بڕی کەرەستە، تێچوو، خشتەی کات و ڕاپۆرتی PDF.</li>
+      <li data-i18n-html="intro_1"></li>
+      <li data-i18n-html="intro_2"></li>
+      <li data-i18n-html="intro_3"></li>
     </ol>
-    <p>بە نموونەیەکی ئامادە دەست پێ بکە:</p>
+    <p data-i18n="intro_start"></p>
     <div class="tplgrid">
-      <button type="button" data-tpl="100"><b>100 م²</b><small>2 ژوور، هۆڵ، چێشتخانە</small></button>
-      <button type="button" data-tpl="150"><b>150 م²</b><small>3 ژوور، هۆڵ، میوان</small></button>
-      <button type="button" data-tpl="200"><b>200 م²</b><small>3 ژوور، 2 حەمام، کۆگا</small></button>
-      <button type="button" data-tpl="250"><b>250 م²</b><small>3 ژوور، ژووری کار، کۆگا</small></button>
+      <button type="button" data-tpl="100"><b>100 m²</b><small data-i18n="tpl100_d"></small></button>
+      <button type="button" data-tpl="150"><b>150 m²</b><small data-i18n="tpl150_d"></small></button>
+      <button type="button" data-tpl="200"><b>200 m²</b><small data-i18n="tpl200_d"></small></button>
+      <button type="button" data-tpl="250"><b>250 m²</b><small data-i18n="tpl250_d"></small></button>
     </div>
-    <button type="button" class="btn alt" id="introSkip" style="width:100%;margin-top:12px">خۆم دەست پێ دەکەم</button>
+    <button type="button" class="btn alt" id="introSkip" style="width:100%;margin-top:12px" data-i18n="intro_skip"></button>
   </div>
 </div>
+
+<div class="toast" id="toast" hidden></div>
 
 <main>
   <!-- ============ INPUTS ============ -->
   <section class="inputs">
     <div class="card">
       <div class="projbar">
-        <select id="projSel" title="پڕۆژەکانت"></select>
-        <button type="button" id="pNew" title="پڕۆژەی نوێ">＋</button>
-        <button type="button" id="pDup" title="کۆپیکردنی ئەم پڕۆژەیە">⧉</button>
-        <button type="button" id="pExp" title="پاشەکەوتکردن وەک پەڕگە (بۆ ناردن یان پاراستن)">⬇</button>
-        <label title="کردنەوەی پەڕگەی پڕۆژە">⬆<input type="file" id="pImp" accept=".json,application/json" hidden></label>
-        <button type="button" id="pDel" title="سڕینەوەی ئەم پڕۆژەیە">🗑</button>
+        <select id="projSel" data-i18n-title="t_projects"></select>
+        <button type="button" id="pNew" data-i18n-title="t_new">＋</button>
+        <button type="button" id="pDup" data-i18n-title="t_dup">⧉</button>
+        <button type="button" id="pShare" data-i18n-title="t_share">🔗</button>
+        <button type="button" id="pExp" data-i18n-title="t_exp">⬇</button>
+        <label data-i18n-title="t_imp">⬆<input type="file" id="pImp" accept=".json,application/json" hidden></label>
+        <button type="button" id="pDel" data-i18n-title="t_del">🗑</button>
         <span class="sep"></span>
-        <button type="button" id="uUndo" title="گەڕانەوە (Ctrl+Z)" disabled>↶</button>
-        <button type="button" id="uRedo" title="دووبارەکردنەوە (Ctrl+Y)" disabled>↷</button>
+        <button type="button" id="uUndo" data-i18n-title="t_undo" disabled>↶</button>
+        <button type="button" id="uRedo" data-i18n-title="t_redo" disabled>↷</button>
       </div>
-      <p class="hint" id="saveWarn" hidden style="color:#ff8a80">⚠ پاشەکەوت نەکرا: شوێنی وێبگەڕەکە پڕە. وێنەی خەریتەکە لاببە یان پڕۆژەیەکی کۆن بسڕەوە.</p>
+      <p class="hint" id="saveWarn" hidden style="color:#ff8a80" data-i18n="save_warn"></p>
       <div class="grid2" style="margin-bottom:14px">
-        <label>ناوی پڕۆژە<input id="projName" type="text" placeholder="بۆ نموونە: خانووی ئازادی"></label>
-        <label>ناوی خاوەن<input id="owner" type="text"></label>
+        <label><span data-i18n="proj_name"></span><input id="projName" type="text" data-i18n-ph="proj_ph"></label>
+        <label><span data-i18n="owner"></span><input id="owner" type="text"></label>
       </div>
-      <h2>📐 شێوەی خانوو</h2>
+      <h2 data-i18n="shape"></h2>
       <div class="tabs">
-        <button id="tabQuick" class="on" onclick="setMode('quick')">قەبارەی خێرا</button>
-        <button id="tabPlan" onclick="setMode('plan')">کێشانی خەریتە</button>
+        <button type="button" id="tabQuick" class="on" onclick="setMode('quick')" data-i18n="tab_quick"></button>
+        <button type="button" id="tabPlan" onclick="setMode('plan')" data-i18n="tab_plan"></button>
       </div>
 
       <div id="quickBox">
         <div class="grid2">
-          <label>درێژی خانوو (م)<input id="L" type="number" value="15" min="3" step="0.5"></label>
-          <label>پانی خانوو (م)<input id="W" type="number" value="10" min="3" step="0.5"></label>
+          <label><span data-i18n="len_m"></span><input id="L" type="number" value="15" min="3" step="0.5"></label>
+          <label><span data-i18n="wid_m"></span><input id="W" type="number" value="10" min="3" step="0.5"></label>
         </div>
-        <p class="hint">خانووەکە بە خۆکار دابەشی ژووری نزیکەی ٤.٥ مەتری دەکرێت.</p>
+        <p class="hint" data-i18n="quick_hint"></p>
       </div>
 
       <div id="planBox" hidden>
-        <div class="tpls">نموونەی ئامادە:
-          <button type="button" class="btn alt" onclick="loadTemplate(100)">100 م²</button>
-          <button type="button" class="btn alt" onclick="loadTemplate(150)">150 م²</button>
-          <button type="button" class="btn alt" onclick="loadTemplate(200)">200 م²</button>
-          <button type="button" class="btn alt" onclick="loadTemplate(250)">250 م²</button>
+        <div class="tpls"><span data-i18n="tpls"></span>
+          <button type="button" class="btn alt" onclick="loadTemplate(100)">100 m²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(150)">150 m²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(200)">200 m²</button>
+          <button type="button" class="btn alt" onclick="loadTemplate(250)">250 m²</button>
         </div>
         <div class="ftabs" id="fTabs"></div>
-        <p class="hint" id="sameWrap" hidden><label style="display:inline"><input type="checkbox" id="sameBelow">ئەم نهۆمە وەک نهۆمی خوارەوەیە</label> — هەر دەستکارییەک بکەیت، نەخشەیەکی جیای بۆ دروست دەبێت.</p>
-        <p class="hint">لەسەر تۆڕەکە ڕابکێشە بۆ کێشانی ژوور (هەر چوارگۆشەیەک ٠.٥ م). دیواری هاوبەشی دوو ژوور یەکجار حساب دەکرێت. هێڵی پچڕپچڕ نەهۆمی خوارەوەیە.</p>
+        <p class="hint" id="sameWrap" hidden><label style="display:inline"><input type="checkbox" id="sameBelow"><span data-i18n="same_below"></span></label> <span data-i18n="same_hint"></span></p>
+        <p class="hint" data-i18n="plan_hint"></p>
         <div class="imgbar">
-          <label class="btn alt" style="cursor:pointer;margin:0">📷 وێنەی خەریتە<input id="planImg" type="file" accept="image/*" hidden></label>
-          <label>پانی ڕاستەقینەی وێنەکە (م)<input id="imgW" type="number" value="15" step="0.5" min="1"></label>
-          <label>ڕوونی<input id="imgOp" type="range" min="0.1" max="1" step="0.05" value="0.6"></label>
-          <button class="btn warn" id="imgDel" type="button" title="لابردنی وێنە" hidden>✕</button>
+          <label class="btn alt" style="cursor:pointer;margin:0"><span data-i18n="plan_img"></span><input id="planImg" type="file" accept="image/*" hidden></label>
+          <label><span data-i18n="img_w"></span><input id="imgW" type="number" value="15" step="0.5" min="1"></label>
+          <label><span data-i18n="img_op"></span><input id="imgOp" type="range" min="0.1" max="1" step="0.05" value="0.6"></label>
+          <button class="btn warn" id="imgDel" type="button" data-i18n-title="img_del" hidden>✕</button>
         </div>
-        <button class="btn alt" type="button" id="planBig" style="width:100%;margin-bottom:8px" onclick="document.body.classList.toggle('planFull'); this.textContent = document.body.classList.contains('planFull') ? '✓ تەواو — گەڕانەوە' : '⛶ گەورەکردنی خەریتە بۆ کێشانی ورد'">⛶ گەورەکردنی خەریتە بۆ کێشانی ورد</button>
+        <button class="btn alt" type="button" id="planBig" style="width:100%;margin-bottom:8px" data-i18n="plan_big"></button>
         <svg id="plan" viewBox="0 0 620 420"></svg>
-        <p class="hint">وێنەی خەریتەکەت بار بکە، پانییە ڕاستەقینەکەی بە مەتر بنووسە، دواتر ژوورەکان بە سەریدا بکێشە. بۆ جوڵاندنی ژوورێک ڕایبکێشە، و لە لیستەکەی خوارەوە پانی و درێژییەکەی بگۆڕە.</p>
+        <p class="hint" data-i18n="plan_hint2"></p>
         <div class="row" style="margin-top:8px">
-          <label style="flex:1">پانی (م)<input id="addW" type="number" value="4" step="0.5"></label>
-          <label style="flex:1">درێژی (م)<input id="addH" type="number" value="4" step="0.5"></label>
-          <button class="btn" style="align-self:flex-end" onclick="addRoomNum()">+ ژوور</button>
+          <label style="flex:1"><span data-i18n="add_w"></span><input id="addW" type="number" value="4" step="0.5"></label>
+          <label style="flex:1"><span data-i18n="add_h"></span><input id="addH" type="number" value="4" step="0.5"></label>
+          <button class="btn" type="button" style="align-self:flex-end" onclick="addRoomNum()" data-i18n="add_room"></button>
         </div>
         <ul class="rooms" id="roomList"></ul>
         <div class="row">
-          <button class="btn warn" type="button" onclick="clearFloor()">سڕینەوەی ژوورەکانی ئەم نهۆمە</button>
+          <button class="btn warn" type="button" onclick="clearFloor()" data-i18n="clear_floor"></button>
         </div>
       </div>
 
       <div class="grid2" style="margin-top:12px">
-        <label>ژمارەی نهۆم<input id="floors" type="number" value="2" min="1" max="8"></label>
-        <label>بەرزی نهۆم (م)<input id="H" type="number" value="3.2" step="0.1" min="2.6"></label>
-        <label>جۆری سەقف
-          <select id="slabType"><option value="hordi">هۆردی (بلۆکی)</option><option value="solid">تەواو کۆنکرێت (Solid)</option></select>
+        <label><span data-i18n="floors"></span><input id="floors" type="number" value="2" min="1" max="8"></label>
+        <label><span data-i18n="floor_h"></span><input id="H" type="number" value="3.2" step="0.1" min="2.6"></label>
+        <label><span data-i18n="slab_type"></span>
+          <select id="slabType"><option value="hordi" data-i18n="slab_hordi"></option><option value="solid" data-i18n="slab_solid"></option></select>
         </label>
-        <label>جۆری بناغە
-          <select id="foundType"><option value="isolated">منفرد (قاعدە)</option><option value="raft">لبشە (Raft)</option><option value="strip">شریتی (Strip)</option></select>
+        <label><span data-i18n="found_type"></span>
+          <select id="foundType"><option value="isolated" data-i18n="f_iso"></option><option value="raft" data-i18n="f_raft"></option><option value="strip" data-i18n="f_strip"></option></select>
         </label>
-        <label>جۆری خاک
-          <select id="soil"><option value="10">لاواز (١٠ تەن/م²)</option><option value="15" selected>مامناوەند (١٥ تەن/م²)</option><option value="22">بەهێز / بەردین (٢٢ تەن/م²)</option></select>
+        <label><span data-i18n="soil"></span>
+          <select id="soil"><option value="10" data-i18n="soil_10"></option><option value="15" selected data-i18n="soil_15"></option><option value="22" data-i18n="soil_22"></option></select>
         </label>
       </div>
-      <p class="hint"><label style="display:inline"><input id="yard" type="checkbox" checked>دیواری حەوش و ڕێگای ناو حەوش حساب بکرێت</label></p>
+      <p class="hint"><label style="display:inline"><input id="yard" type="checkbox" checked><span data-i18n="yard_cb"></span></label></p>
 
       <details>
-        <summary>⚙️ پێشکەوتوو (بۆ ئەندازیار)</summary>
+        <summary data-i18n="adv"></summary>
         <div class="grid2">
-          <label>ئەستووری سەقفی تەواو (م)<input id="slabT" type="number" value="0.18" step="0.01"></label>
-          <label>ئەستووری سەقفی هۆردی (م)<input id="hordiT" type="number" value="0.25" step="0.01"></label>
-          <label>ئەستووری لبشە (م)<input id="raftT" type="number" value="0.5" step="0.05"></label>
-          <label>قووڵی هەڵکەندن (م)<input id="digD" type="number" value="1.5" step="0.1"></label>
-          <label>پانی بناغەی شریتی (م)<input id="stripW" type="number" value="0.9" step="0.05"></label>
-          <label>قووڵی بناغەی شریتی (م)<input id="stripD" type="number" value="0.5" step="0.05"></label>
-          <label>پانی جسر (م)<input id="beamB" type="number" value="0.25" step="0.05"></label>
-          <label>قووڵی جسر (م)<input id="beamD" type="number" value="0.5" step="0.05"></label>
-          <label>قەبارەی ستوون (م)<input id="colA" type="number" value="0.3" step="0.05"></label>
-          <label>زۆرترین دووری ستوونەکان (م)<input id="maxSpan" type="number" value="5" step="0.5" min="3"></label>
-          <label>بلۆک لە هەر م²<input id="blockM2" type="number" value="12.5" step="0.5"></label>
-          <label>گەچ (کگم لە هەر م²)<input id="gypKg" type="number" value="11" step="0.5"></label>
-          <label>کێشی کیسەی گەچ (کگم)<input id="gypBag" type="number" value="25"></label>
+          <label><span data-i18n="slabT"></span><input id="slabT" type="number" value="0.18" step="0.01"></label>
+          <label><span data-i18n="hordiT"></span><input id="hordiT" type="number" value="0.25" step="0.01"></label>
+          <label><span data-i18n="raftT"></span><input id="raftT" type="number" value="0.5" step="0.05"></label>
+          <label><span data-i18n="digD"></span><input id="digD" type="number" value="1.5" step="0.1"></label>
+          <label><span data-i18n="stripW"></span><input id="stripW" type="number" value="0.9" step="0.05"></label>
+          <label><span data-i18n="stripD"></span><input id="stripD" type="number" value="0.5" step="0.05"></label>
+          <label><span data-i18n="beamB"></span><input id="beamB" type="number" value="0.25" step="0.05"></label>
+          <label><span data-i18n="beamD"></span><input id="beamD" type="number" value="0.5" step="0.05"></label>
+          <label><span data-i18n="colA"></span><input id="colA" type="number" value="0.3" step="0.05"></label>
+          <label><span data-i18n="maxSpan"></span><input id="maxSpan" type="number" value="5" step="0.5" min="3"></label>
+          <label><span data-i18n="blockM2"></span><input id="blockM2" type="number" value="12.5" step="0.5"></label>
+          <label><span data-i18n="gypKg"></span><input id="gypKg" type="number" value="11" step="0.5"></label>
+          <label><span data-i18n="gypBag"></span><input id="gypBag" type="number" value="25"></label>
         </div>
-        <p class="hint"><label style="display:inline"><input id="readyMix" type="checkbox" checked>کۆنکرێتی ئامادە (ڕێدی میکس) — ئەگەر لاببەیت، چیمەنتۆ، لم و چەو بۆ کۆنکرێتەکەش حساب دەکرێت.</label></p>
+        <p class="hint"><label style="display:inline"><input id="readyMix" type="checkbox" checked><span data-i18n="ready_cb"></span></label></p>
       </details>
 
       <details>
-        <summary>💰 نرخەکان (دینار)</summary>
-        <p class="hint">ئەمانە تەنها نموونەن — نرخی بازاڕی ناوچەکەی خۆت بنووسە، خۆکار هەڵدەگیرێن.</p>
+        <summary data-i18n="prices"></summary>
+        <p class="hint" data-i18n="prices_hint"></p>
         <div class="grid2">
-          <label>کۆنکرێت / م³<input id="p_concrete" type="number" value="110000"></label>
-          <label>شیش / تەن<input id="p_steel" type="number" value="1050000"></label>
-          <label>بلۆک / دانە<input id="p_block" type="number" value="450"></label>
-          <label>گەچ / کیسە<input id="p_gyp" type="number" value="3500"></label>
-          <label>چیمەنتۆ / کیسە<input id="p_cement" type="number" value="8000"></label>
-          <label>لم / م³<input id="p_sand" type="number" value="20000"></label>
-          <label>چەو / م³<input id="p_gravel" type="number" value="25000"></label>
-          <label>کاشی / م²<input id="p_tile" type="number" value="15000"></label>
-          <label>بۆیە / لیتر<input id="p_paint" type="number" value="5000"></label>
-          <label>بلۆکی هۆردی / دانە<input id="p_hordi" type="number" value="650"></label>
-          <label>هەڵکەندن / م³<input id="p_dig" type="number" value="6000"></label>
-          <label>عازل / م²<input id="p_wp" type="number" value="9000"></label>
-          <label>بەردی حەلان / م²<input id="p_clad" type="number" value="35000"></label>
-          <label>پەنجەرەی ئەلەمنیۆم / م²<input id="p_win" type="number" value="120000"></label>
-          <label>دەرگای ناوەوە / دانە<input id="p_door" type="number" value="175000"></label>
-          <label>دەرگای سەرەکی / دانە<input id="p_mdoor" type="number" value="650000"></label>
-          <label>مەحەجەری شوشە / م<input id="p_rail" type="number" value="110000"></label>
-          <label>کارەبا / م² بینا<input id="p_elec" type="number" value="22000"></label>
-          <label>ئاو و ئاوەڕۆ / م² بینا<input id="p_plumb" type="number" value="28000"></label>
-          <label>تانکی ئاو / دانە<input id="p_tank" type="number" value="160000"></label>
-          <label>کرێی وەستا / م² بینا<input id="p_labor" type="number" value="0"></label>
+          <label><span data-i18n="p_concrete"></span><input id="p_concrete" type="number" value="110000"></label>
+          <label><span data-i18n="p_steel"></span><input id="p_steel" type="number" value="1050000"></label>
+          <label><span data-i18n="p_block"></span><input id="p_block" type="number" value="450"></label>
+          <label><span data-i18n="p_gyp"></span><input id="p_gyp" type="number" value="3500"></label>
+          <label><span data-i18n="p_cement"></span><input id="p_cement" type="number" value="8000"></label>
+          <label><span data-i18n="p_sand"></span><input id="p_sand" type="number" value="20000"></label>
+          <label><span data-i18n="p_gravel"></span><input id="p_gravel" type="number" value="25000"></label>
+          <label><span data-i18n="p_tile"></span><input id="p_tile" type="number" value="15000"></label>
+          <label><span data-i18n="p_paint"></span><input id="p_paint" type="number" value="5000"></label>
+          <label><span data-i18n="p_hordi"></span><input id="p_hordi" type="number" value="650"></label>
+          <label><span data-i18n="p_dig"></span><input id="p_dig" type="number" value="6000"></label>
+          <label><span data-i18n="p_wp"></span><input id="p_wp" type="number" value="9000"></label>
+          <label><span data-i18n="p_clad"></span><input id="p_clad" type="number" value="35000"></label>
+          <label><span data-i18n="p_win"></span><input id="p_win" type="number" value="120000"></label>
+          <label><span data-i18n="p_door"></span><input id="p_door" type="number" value="175000"></label>
+          <label><span data-i18n="p_mdoor"></span><input id="p_mdoor" type="number" value="650000"></label>
+          <label><span data-i18n="p_rail"></span><input id="p_rail" type="number" value="110000"></label>
+          <label><span data-i18n="p_elec"></span><input id="p_elec" type="number" value="22000"></label>
+          <label><span data-i18n="p_plumb"></span><input id="p_plumb" type="number" value="28000"></label>
+          <label><span data-i18n="p_tank"></span><input id="p_tank" type="number" value="160000"></label>
+          <label><span data-i18n="p_labor"></span><input id="p_labor" type="number" value="0"></label>
         </div>
       </details>
     </div>
@@ -181,31 +196,31 @@
     </div>
     <div class="card viewer-card">
       <div id="viewer">
-        <div id="vload">⏳ ئامادەکردنی 3D ...</div>
+        <div id="vload" data-i18n="v_loading"></div>
         <div class="vbar top">
-          <div class="glass vtitle">🏠 نمایشی سێ ڕەهەندی</div>
+          <div class="glass vtitle" data-i18n="v_title"></div>
           <div class="glass tools">
-            <button id="vPlay" title="نمایشی قۆناغەکانی بیناسازی">▶ نمایش</button>
-            <button id="vPalBtn" title="ڕەنگ و شێوەی دەرەوە">🎨 ڕەنگ</button>
-            <button id="vRot" title="خولانەوەی خۆکار">⟳ خولانەوە</button>
-            <button id="vCut" title="لابردنی سەقف بۆ بینینی ناوەوە">✂ ناوەوە</button>
-            <label>نهۆم <select id="vFloors"></select></label>
-            <button id="vReset" title="گەڕانەوەی کامێرا">⌖</button>
-            <button id="vShot" title="وێنەگرتن">📷</button>
-            <button id="vFull" title="پڕ شاشە">⛶</button>
+            <button type="button" id="vPlay" data-i18n="v_play" data-i18n-title="v_play_t"></button>
+            <button type="button" id="vPalBtn" data-i18n="v_pal" data-i18n-title="v_pal_t"></button>
+            <button type="button" id="vRot" data-i18n="v_rot" data-i18n-title="v_rot_t"></button>
+            <button type="button" id="vCut" data-i18n="v_cut" data-i18n-title="v_cut_t"></button>
+            <label><span data-i18n="v_floor"></span> <select id="vFloors"></select></label>
+            <button type="button" id="vReset" data-i18n-title="v_reset">⌖</button>
+            <button type="button" id="vShot" data-i18n-title="v_shot">📷</button>
+            <button type="button" id="vFull" data-i18n-title="v_full">⛶</button>
           </div>
         </div>
         <div class="glass palette" id="vPal" hidden>
-          <div class="pl">ڕووکاری دەرەوە</div><div class="sw" id="swFacade"></div>
-          <div class="pl">چوارچێوەی پەنجەرە</div><div class="sw" id="swFrame"></div>
+          <div class="pl" data-i18n="pal_facade"></div><div class="sw" id="swFacade"></div>
+          <div class="pl" data-i18n="pal_frame"></div><div class="sw" id="swFrame"></div>
         </div>
-        <div class="vhint">ڕاکێشە بۆ سوڕاندن · ویل بۆ نزیککردنەوە · کلیکی ڕاست بۆ جوڵاندن</div>
+        <div class="vhint" data-i18n="v_hint"></div>
         <div class="vbar bottom">
           <div class="glass seg" id="vStage">
-            <button data-s="found">١ · بناغە</button>
-            <button data-s="frame">٢ · هەیکەل</button>
-            <button data-s="walls">٣ · دیوارکردن</button>
-            <button data-s="done" class="on">٤ · تەواوکراو</button>
+            <button type="button" data-s="found" data-i18n="st_found"></button>
+            <button type="button" data-s="frame" data-i18n="st_frame"></button>
+            <button type="button" data-s="walls" data-i18n="st_walls"></button>
+            <button type="button" data-s="done" class="on" data-i18n="st_done"></button>
           </div>
         </div>
       </div>
@@ -214,8 +229,14 @@
   </section>
 </main>
 
+<script src="js/i18n.js"></script>
+<script src="js/geometry.js"></script>
+<script src="js/estimate.js"></script>
 <script src="js/app.js"></script>
 <script src="js/viewer3d.js"></script>
-
+<script>
+  // offline use + "install as app" — only works when the site is served over http(s), not from a file
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
 </body>
 </html>

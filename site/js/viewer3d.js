@@ -155,8 +155,9 @@
   M.frame.userData.tile = M.glass.userData.tile = M.rebar.userData.tile = M.tank.userData.tile = M.steel.userData.tile = M.rail.userData.tile = 1;
 
   /* ---------- facade / frame colours ---------- */
-  const FACADES = {cream: ['#e6d3b0', 'کرێمی'], white: ['#f1eee7', 'سپی'], sand: ['#d6bb8a', 'لمی'], gray: ['#b9b6af', 'خۆڵەمێشی'], terracotta: ['#c99272', 'سوورە خۆڵی'], stone: [null, 'بەردی حەلان']};
-  const FRAMES = {dark: ['#2e3236', 'ڕەش'], white: ['#e6e6e3', 'سپی'], wood: ['#6b4528', 'دار']};
+  // colours; their names are translation keys fc_* / fr_*
+  const FACADES = {cream: ['#e6d3b0'], white: ['#f1eee7'], sand: ['#d6bb8a'], gray: ['#b9b6af'], terracotta: ['#c99272'], stone: [null]};
+  const FRAMES = {dark: ['#2e3236'], white: ['#e6e6e3'], wood: ['#6b4528']};
   const style = Object.assign({facade: 'cream', frame: 'dark'}, (() => { try { return JSON.parse(localStorage.getItem('civilCalc3d')) || {}; } catch (e) { return {}; } })());
   function applyStyle(){
     if (FACADES[style.facade]?.[0]) M.ext.color.set(FACADES[style.facade][0]);
@@ -302,7 +303,7 @@
     g.font = f1; const w1 = g.measureText(text).width; g.font = f2; const w2 = g.measureText(sub).width;
     c.width = Math.ceil(Math.max(w1, w2) + 48); c.height = 110;
     g.fillStyle = 'rgba(13,18,24,.8)'; g.beginPath(); g.roundRect(0, 0, c.width, c.height, 22); g.fill();
-    g.textAlign = 'center'; g.direction = 'rtl';
+    g.textAlign = 'center'; g.direction = I18N[LANG]._dir;
     g.fillStyle = '#fff'; g.font = f1; g.fillText(text, c.width / 2, 50);
     g.fillStyle = '#ffb36b'; g.font = f2; g.fillText(sub, c.width / 2, 92);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
@@ -431,7 +432,7 @@
     // room names when looking inside
     if (cut && hasWalls){
       const yb = PL + (VF - 1) * H, hgt = .062;   // constant on-screen size
-      Fs[VF - 1].rooms.forEach((r, i) => label(r.name || `ژووری ${i + 1}`, `${(r.w * r.h * .25).toLocaleString('en-US', {maximumFractionDigits: 1})} م²`, X(r.x + r.w / 2), yb + 1.3, Z(r.y + r.h / 2), hgt));
+      Fs[VF - 1].rooms.forEach((r, i) => label(r.name || I18N[LANG].room_n.replace('{n}', i + 1), `${(r.w * r.h * .25).toLocaleString('en-US', {maximumFractionDigits: 1})} ${I18N[LANG].un_m2}`, X(r.x + r.w / 2), yb + 1.3, Z(r.y + r.h / 2), hgt));
     }
 
     // shadows sized to the house
@@ -543,15 +544,20 @@
   const pal = document.getElementById('vPal');
   document.getElementById('vPalBtn').onclick = () => { pal.hidden = !pal.hidden; };
   function swatches(el, list, key, stoneBg){
-    el.innerHTML = Object.entries(list).map(([k, [c, name]]) =>
-      `<button data-k="${k}" title="${name}" class="${style[key] === k ? 'on' : ''}" style="background:${c || stoneBg}"></button>`).join('');
+    const pre = key === 'facade' ? 'fc_' : 'fr_';
+    el.innerHTML = Object.entries(list).map(([k, [c]]) =>
+      `<button type="button" data-k="${k}" title="${I18N[LANG][pre + k]}" class="${style[key] === k ? 'on' : ''}" style="background:${c || stoneBg}"></button>`).join('');
     el.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
       style[key] = b.dataset.k; applyStyle(); swatches(el, list, key, stoneBg); build();
     };
   }
-  swatches(document.getElementById('swFacade'), FACADES, 'facade', 'repeating-linear-gradient(0deg,#e2d4b8 0 6px,#b9a888 6px 7px)');
-  swatches(document.getElementById('swFrame'), FRAMES, 'frame');
+  const paintSwatches = () => {
+    swatches(document.getElementById('swFacade'), FACADES, 'facade', 'repeating-linear-gradient(0deg,#e2d4b8 0 6px,#b9a888 6px 7px)');
+    swatches(document.getElementById('swFrame'), FRAMES, 'frame');
+  };
+  paintSwatches();
+  window.addEventListener('langchange', () => { paintSwatches(); build(); });   // labels and colour names
 
   /* picture for the printed report */
   window.snap3D = () => {
