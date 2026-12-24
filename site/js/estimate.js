@@ -11,7 +11,9 @@ const RULES = {
   loadHordi: 1.15, loadSolid: 1.3,   // t/m² per suspended slab incl. finishes, walls and live load
   hordiBlocksM2: 8.5,                // hollow blocks per m² of slab (85 % of the slab; the rest is solid band at beams)
   stairM3: 2.5, balconyW: 3.2, balconyD: 1.3,
-  rangeLo: .88, rangeHi: 1.15,
+  rangeLo: .88, rangeHi: 1.15,       // an assumption, not measured on real houses
+  colStress: 1000,                   // t carried per m² of column section (about 10 MPa, service load)
+  tallFrom: 4,                       // from this many floors: warn that a structural design is needed
 };
 
 /* o: {N, H, hordi, T, b, d, a, ftype, soil, dig, raftT, stripW, stripD, blockM2, gypKg, gypBag, ready, yard, stone, P:{prices}} */
@@ -35,6 +37,10 @@ function estimate(B, o){
   const E = [];        // [key, count-for-label, m³, kg steel per m³]
   const loadPerM2 = o.hordi ? RULES.loadHordi : RULES.loadSolid;
   const wallLen0 = F0.Pext + F0.Pint;
+  // column side grows with the load it carries (5 cm steps); the entered size is the minimum
+  const colSide = B.colPts.map((p, i) => Math.max(a, Math.ceil(Math.sqrt(B.trib[i] * loadPerM2 / RULES.colStress) * 20 - 1e-9) / 20));
+  const sideAt = new Map(B.colPts.map((p, i) => [p.join(','), colSide[i]]));
+  const colArea = pts => pts.reduce((s, p) => s + sideAt.get(p.join(',')) ** 2, 0);
   let footings = [], excav = 0, wpFound = 0, belowGround = 0, neckH;
   if (o.ftype === 'isolated'){
     footings = B.colPts.map((p, i) => {
@@ -61,13 +67,13 @@ function estimate(B, o){
     wpFound = wallLen0 * 1.2;
     neckH = Math.max(.5, o.dig - o.stripD) + .45; belowGround = wallLen0 * (o.stripW * o.stripD + (o.stripW + .2) * .1);
   }
-  const neckV = Nc * a * a * neckH;
+  const neckV = colArea(B.colPts) * neckH;
   E.push(['neck', 0, neckV, 180], ['ground', 0, F0.A * .1, 40]);
 
   /* ---- frame (floor by floor) ---- */
   const slabA = sum(F => F.slabCells.length * U * U), roofA = sum(F => F.roofCells.length * U * U);
   const parapetLen = sum(F => F.parapet.reduce((s, r) => s + r.len, 0));
-  E.push(['col', Nc, sum(F => F.cols.length) * a * a * (H - T), 180]);
+  E.push(['col', Nc, sum(F => colArea(F.cols)) * (H - T), 180]);
   E.push(['beam', 0, sum(F => F.beamLen) * b * (d - T), 140]);
   if (o.hordi) E.push(['hordi', 0, slabA * Math.max(.06, T - .154), 110]);
   else E.push(['slab', 0, slabA * T, 100]);
@@ -125,7 +131,14 @@ function estimate(B, o){
   });
   const total = groups.reduce((s, g) => s + g.sum, 0);
 
+  const warnings = [];
+  if (N >= RULES.tallFrom) warnings.push('tall');
+  if (Fs.some(F => F.cells.some(c => !F0.cellSet.has(c.join(','))))) warnings.push('overhang');
+  if (footings.some((q, i) => footings.some((r, j) => j > i
+      && Math.abs(q.p[0] - r.p[0]) * U < (q.B + r.B) / 2 && Math.abs(q.p[1] - r.p[1]) * U < (q.B + r.B) / 2))) warnings.push('footings');
+
   return {
+    colSide, warnings,
     N, builtArea, areas: Fs.map(F => F.A), Pext: sum(F => F.Pext), Pint: sum(F => F.Pint), Nc, winN, doors: intDoor + mainDoor,
     footings, rows, bars, groups, total, lo: total * RULES.rangeLo, hi: total * RULES.rangeHi,
     conc, steel, blocks, gypBags, d, timeline: timeline(builtArea / N, N),

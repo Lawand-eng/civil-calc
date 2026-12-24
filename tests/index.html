@@ -139,6 +139,22 @@ test('labour line appears only when it has a price', () => {
   ok(run([tpl(150)], {P: {...PRICES, labor: 50000}}).e.groups.some(g => g.list.some(m => m.k === 'labor')));
 });
 
+/* ---------- columns and warnings ---------- */
+test('columns grow with load and never exceed the allowed stress', () => {
+  for (const n of [1, 2, 3, 5, 8]){
+    const {B, e} = run(Array(n).fill(tpl(150)));
+    e.colSide.forEach((c, i) => { ok(c >= OPTS.a); ok(B.trib[i] * RULES.loadHordi / (c * c) <= RULES.colStress + 1e-6, `${n} floors: column ${c}`); });
+  }
+  const top = n => Math.max(...run(Array(n).fill(tpl(150))).e.colSide);
+  ok(top(2) === .3 && top(8) > top(5) && top(5) > .3, `${top(2)} ${top(5)} ${top(8)}`);
+});
+test('warnings: tall building, upper floor past the ground floor, overlapping footings', () => {
+  ok(run([tpl(150), tpl(150)]).e.warnings.length === 0, 'normal house should have none');
+  ok(run(Array(4).fill(tpl(150))).e.warnings.includes('tall'));
+  ok(run([[room(0, 0, 5, 5)], [room(0, 0, 10, 10)]]).e.warnings.includes('overhang'));
+  ok(run(Array(8).fill(tpl(150)), {soil: 10}).e.warnings.includes('footings'));
+});
+
 /* ---------- stairs ---------- */
 test('a room named "پەیژە" becomes the stair', () => {
   const rs = [room(0, 0, 6, 6, 'هۆڵ'), room(6, 0, 2.5, 3, 'پەیژە'), room(6, 3, 2.5, 3, 'حەمام')];
@@ -172,6 +188,35 @@ test('found rooms cover about the inside area and do not overlap', () => {
   const area = r.rooms.reduce((s, q) => s + q.w * q.h * U * U, 0);
   ok(area > 100 && area < 135, 'area ' + area);
   near(wallsOf(r.rooms.map(q => ({...q, name: ''}))).A, area, 1e-9, 'overlap:');
+});
+// the same kind of plan with walls drawn as two thin lines 0.2 m apart, doors open, names written in the rooms
+function cadPlan(invert){
+  const c = document.createElement('canvas'); c.width = 1000; c.height = 700;
+  const g = c.getContext('2d'); g.fillStyle = invert ? '#000' : '#fff'; g.fillRect(0, 0, 1000, 700);
+  const ink = invert ? '#fff' : '#000', bg = invert ? '#000' : '#fff';
+  g.strokeStyle = ink; g.lineWidth = 2;
+  [[74, 74, 852, 552], [86, 86, 408, 258], [86, 356, 408, 258], [506, 86, 408, 528]].forEach(r => g.strokeRect(...r));
+  g.fillStyle = bg; g.fillRect(490, 180, 20, 50); g.fillRect(200, 340, 50, 20);           // door openings
+  g.fillStyle = ink; g.font = '16px sans-serif'; g.fillText('Bedroom 6.8 x 4.3', 220, 220); g.fillText('Hall', 690, 350); g.fillText('Kitchen', 250, 490);
+  g.lineWidth = 1; g.strokeRect(120, 400, 90, 120); g.beginPath(); g.moveTo(74, 660); g.lineTo(926, 660); g.stroke();
+  return g.getImageData(0, 0, 1000, 700);
+}
+for (const inv of [false, true]) test(`finds the 3 rooms when walls are two thin lines${inv ? ', light on dark' : ''}`, () => {
+  const r = detectRooms(cadPlan(inv), 60);
+  ok(r.roomCount === 3 && r.area > 100 && r.area < 135, `rooms ${r.roomCount}, area ${r.area}`);
+});
+test('walls that miss by one grid step are straightened (no extra columns)', () => {
+  // walls at odd positions so the two sides of a wall round differently
+  const c = document.createElement('canvas'); c.width = 1200; c.height = 800;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 800); g.strokeStyle = '#000'; g.lineWidth = 15;
+  g.strokeRect(60, 60, 1080, 680);
+  g.beginPath(); g.moveTo(500, 60); g.lineTo(500, 740); g.moveTo(60, 400); g.lineTo(1140, 400); g.moveTo(820, 60); g.lineTo(820, 400); g.stroke();
+  const r = detectRooms(g.getImageData(0, 0, 1200, 800), 75);
+  const rs = r.rooms.map(q => ({...q, name: ''})), B = buildingOf([rs], 5), {minX, minY, maxX, maxY} = B.union.bbox;
+  ok(r.roomCount === 5, 'rooms ' + r.roomCount);
+  near(B.union.A, (maxX - minX) * (maxY - minY) * U * U, 1e-9, 'outline should be a full rectangle:');
+  near(B.union.A, r.area, 1e-9, 'overlap:');
+  ok(B.colPts.length <= 15, 'columns ' + B.colPts.length);
 });
 test('a blank picture finds nothing', () => {
   const c = document.createElement('canvas'); c.width = 300; c.height = 200;

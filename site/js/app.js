@@ -240,6 +240,7 @@ function calc(){
       <div class="stat" style="--c:#f2cc8f"><div class="l">${t('s_gyp')}</div><div class="v">${f(Math.ceil(e.gypBags / 10) * 10)}</div></div>
     </div>
 
+    ${empty ? '' : e.warnings.map(w => `<div class="note warnbox">${t('w_' + w)}</div>`).join('')}
     <div class="rtabs noprint">${tab('mat')}${tab('struct')}${tab('time')}</div>
 
     ${panel('mat', `<div class="card">
@@ -248,7 +249,7 @@ function calc(){
       ${e.groups.map(g => `<tbody><tr class="grp"><td colspan="4">${t('grp_' + g.k)}</td><td class="n">${money(g.sum)}</td><td class="noprint"></td></tr>
         ${g.list.map(m => `<tr><td>${t('m_' + m.k)}</td><td class="n">${qf(m.q, m.u)}</td><td>${t('un_' + m.u)}</td><td class="n">${unitPrice(m.p)}</td><td class="n">${money(m.c)}</td><td class="noprint"><div class="bar"><i style="width:${m.c / maxC * 100}%"></i></div></td></tr>`).join('')}</tbody>`).join('')}
       <tfoot><tr><td colspan="4">${t('total')}</td><td class="n">${money(e.total)}</td><td></td></tr>
-      <tr><td colspan="4">${t('range')}</td><td class="n">${fR(e.lo, e.hi)}</td><td></td></tr></tfoot></table>
+      <tr><td colspan="4">${t('range')}${o.P.labor <= 0 ? t('range_nolab') : ''}</td><td class="n">${fR(e.lo, e.hi)}</td><td></td></tr></tfoot></table>
       <p class="hint">${t('waste_note')}</p>
       <div class="row noprint" style="margin-top:12px"><button class="btn" type="button" onclick="printReport()">${t('pdf_btn')}</button></div>
     </div>`)}
@@ -264,6 +265,7 @@ function calc(){
         <h2>${t('bars_title')}</h2>
         <table><thead><tr><th>${t('th_size')}</th><th>${t('th_kg')}</th><th>${t('th_bars')}</th></tr></thead>
         <tbody>${[16, 12, 10, 8].map(dia => `<tr><td>Ø${dia} ${t('mm')}</td><td class="n">${f(Math.round(e.bars[dia] / 10) * 10)}</td><td class="n">${f(Math.ceil(e.bars[dia] / (KGM[dia] * 12)))}</td></tr>`).join('')}</tbody></table>
+        <p class="hint">${t('col_note', {list: [...new Set(e.colSide)].sort((x, y) => x - y).map(c => `<b>${Math.round(c * 100)}×${Math.round(c * 100)}</b> (${e.colSide.filter(q => q === c).length})`).join(' · ')})}</p>
         ${o.ftype === 'isolated' && e.footings.length ? `<p class="hint">${t('foot_note', {soil: o.soil, list: [...new Set(e.footings.map(q => q.B))].sort((x, y) => x - y)
           .map(Bf => `<b>${Bf}×${Bf}</b> ${t('un_m')} (${e.footings.filter(q => q.B === Bf).length})`).join(' · ')})}</p>` : ''}
       </div>
@@ -278,7 +280,7 @@ function calc(){
     <div class="note">${t('note')}</div>
   `;
 
-  window.APP = {layout: B, params: {N, H: o.H, t: o.T, b: o.b, d: e.d, a: o.a, foundType: o.ftype, raftT: o.raftT, stripW: o.stripW, stripD: o.stripD, footings: e.footings, yard: o.yard, empty}};
+  window.APP = {layout: B, params: {N, H: o.H, t: o.T, b: o.b, d: e.d, a: o.a, foundType: o.ftype, raftT: o.raftT, stripW: o.stripW, stripD: o.stripD, footings: e.footings, colSide: e.colSide, yard: o.yard, empty}};
   window.dispatchEvent(new Event('layoutchange'));
   $('stairWarn').hidden = mode !== 'plan' || N < 2 || empty || !!stairSpotOf(B.floors);
   if (mode === 'plan' && !drag && !move) drawPlan();      // refresh the stair drawn on the plan
@@ -470,7 +472,7 @@ $('flMinus').onclick = () => stepFloors(-1);
 $('flPlus').onclick = () => stepFloors(1);
 
 /* ---------------- find the rooms in the plan picture (autoplan.js) ---------------- */
-function setImgUI(){ $('imgDel').hidden = $('autoBtn').hidden = $('autoHint').hidden = !bgImg; }
+function setImgUI(){ $('imgDel').hidden = $('autoBtn').hidden = $('autoHint').hidden = !bgImg; $('autoHint').textContent = t('ad_hint'); }
 $('autoBtn').onclick = async () => {
   if (!bgImg){ toast(t('ad_noimg')); return; }
   if (rooms.length && !confirm(t('ad_confirm', {n: curF + 1}))) return;
@@ -487,7 +489,9 @@ $('autoBtn').onclick = async () => {
   plans[curF] = found.map(r => ({x: r.x, y: r.y, w: r.w, h: r.h, name: t('room_n', {n: r.n})}));
   rooms = plans[curF]; sel = -1;
   renderFloorTabs(); drawPlan(); renderRoomList(); calc();
-  toast(t('ad_done', {n: res.roomCount}));
+  const area = found.reduce((s, r) => s + r.w * r.h * U * U, 0);
+  const msg = t('ad_done', {n: res.roomCount, a: f(area, 0)});
+  $('autoHint').textContent = msg; toast(msg);        // stays under the button: a wrong width shows up as a wrong area
 };
 
 /* ---------------- feedback ---------------- */

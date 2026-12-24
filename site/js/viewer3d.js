@@ -339,6 +339,9 @@
 
     ground.material = done ? M.grass : M.dirt;
 
+    // column size by position (sized from its load in estimate.js)
+    const sideAt = new Map(L.colPts.map((c, i) => [c.join(','), p.colSide[i]])), side = (x, z) => sideAt.get(x + ',' + z) || p.a;
+
     // --- foundation stage
     if (stage === 'found'){
       if (p.foundType === 'raft') box(M.concrete, (X(bb.minX) + X(bb.maxX)) / 2, .03 - p.raftT / 2, (Z(bb.minY) + Z(bb.maxY)) / 2, sizeX + 1, p.raftT, sizeZ + 1);
@@ -348,7 +351,7 @@
         L.tieBeams.forEach(r => runBox(r, -.15, r.len + .15, -.3, .03, .3, M.concrete));
       }
       else F0.runs.forEach(r => runBox(r, -p.stripW / 2, r.len + p.stripW / 2, .03 - p.stripD, .03, p.stripW, M.concrete));
-      L.colPts.forEach(([px, pz]) => box(M.concrete, X(px), (.03 + PL) / 2, Z(pz), p.a, PL, p.a));
+      L.colPts.forEach(([px, pz]) => box(M.concrete, X(px), (.03 + PL) / 2, Z(pz), side(px, pz), PL, side(px, pz)));
       starterBars(L.colPts, PL, p.a, 1.1);
     }
 
@@ -383,7 +386,7 @@
       if (stair && f < N - 1) stairs(stair, yb, H, done ? M.trim : M.concrete);
       if (f >= 1 && F.front) openingsFor(F.front, f, true).filter(o => o.type === 'bdoor').forEach(o => balcony(F.front, o, yb, done));
       if (!done){
-        F.cols.forEach(([px, pz]) => box(M.concrete, X(px), yb + (H - t) / 2, Z(pz), p.a, H - t, p.a));
+        F.cols.forEach(([px, pz]) => box(M.concrete, X(px), yb + (H - t) / 2, Z(pz), side(px, pz), H - t, side(px, pz)));
         F.beams.forEach(r => runBox(r, -p.b / 2, r.len + p.b / 2, yb + H - p.d, yb + H - t, p.b, M.concrete));
       }
       if (!roofHidden){
@@ -486,10 +489,12 @@
 
   /* ---------- UI ---------- */
   let timer;
+  let shownN = 0;
   function fillFloors(){
     const N = window.APP?.params.N || 1, s = document.getElementById('vFloors'), cur = viewFloors;
     s.innerHTML = Array.from({length: N}, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('');
-    viewFloors = cur && cur <= N ? cur : N; s.value = viewFloors;
+    // showing the whole house stays showing the whole house when floors are added
+    viewFloors = cur && cur < shownN && cur <= N ? cur : N; shownN = N; s.value = viewFloors;
   }
   window.addEventListener('layoutchange', () => { clearTimeout(timer); timer = setTimeout(() => { fillFloors(); build(); }, 120); });
   function setStage(s){

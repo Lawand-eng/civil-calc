@@ -2,7 +2,9 @@
    (canvas ImageData), so tests/index.html can run it on a drawn plan.
 
    1. dark pixels = lines (Otsu threshold)
-   2. drop thin lines (text, dimensions, hatching) — keep only wall-thick strokes
+   2. two readings of the walls: (a) thick solid strokes, thin lines dropped;
+      (b) walls drawn as two thin parallel lines (common in CAD), filled in between.
+      The reading that separates more rooms wins.
    3. close door openings (up to ~1.1 m) so every room is a closed shape
    4. the free space touching the picture border is outside; every other free area is a room
    5. rooms are laid on the 0.5 m grid and cut into rectangles (the plan editor's room shape)
@@ -27,8 +29,9 @@ function detectRooms(img, pxPerM, opts = {}){
     const mB = sumB / wB, mF = (sum - sumB) / wF, between = wB * wF * (mB - mF) ** 2;
     if (between > best){ best = between; thr = i; }
   }
-  let wall = new Uint8Array(N);
-  for (let i = 0; i < N; i++) wall[i] = grey[i] <= thr ? 1 : 0;
+  const lines = new Uint8Array(N); let dark = 0;
+  for (let i = 0; i < N; i++) dark += lines[i] = grey[i] <= thr ? 1 : 0;
+  if (dark > N / 2) for (let i = 0; i < N; i++) lines[i] ^= 1;      // light lines on a dark background
 
   // square-window erode / dilate with an integral image (fast for any radius)
   const morph = (m, r, dilate) => {
@@ -48,7 +51,31 @@ function detectRooms(img, pxPerM, opts = {}){
   };
   // 2. remove strokes thinner than ~6 cm (but never less than 1 px)
   const rThin = Math.max(1, Math.round(.03 * pxPerM));
-  wall = morph(morph(wall, rThin, false), rThin, true);
+  const open = m => morph(morph(m, rThin, false), rThin, true);
+  // drop separate blobs smaller than 1.2 m (letters and symbols that got filled in)
+  const dropSmall = m => {
+    const seen = new Uint8Array(N), lim = 1.2 * pxPerM;
+    for (let i = 0; i < N; i++) if (m[i] && !seen[i]){
+      const q = [i]; seen[i] = 1; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+      for (let k = 0; k < q.length; k++){
+        const j = q[k], x = j % W, y = (j - x) / W;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        if (x > 0 && m[j - 1] && !seen[j - 1]){ seen[j - 1] = 1; q.push(j - 1); }
+        if (x < W - 1 && m[j + 1] && !seen[j + 1]){ seen[j + 1] = 1; q.push(j + 1); }
+        if (y > 0 && m[j - W] && !seen[j - W]){ seen[j - W] = 1; q.push(j - W); }
+        if (y < H - 1 && m[j + W] && !seen[j + W]){ seen[j + W] = 1; q.push(j + W); }
+      }
+      if (Math.max(x1 - x0, y1 - y0) < lim) for (const j of q) m[j] = 0;
+    }
+    return m;
+  };
+  const rPair = Math.max(1, Math.round(.18 * pxPerM));              // fills walls up to ~35 cm thick
+  const solid = roomsFrom(open(lines));
+  const paired = roomsFrom(dropSmall(open(morph(morph(lines, rPair, true), rPair, false))));
+  const best2 = !solid.roomCount || (paired.roomCount > solid.roomCount && paired.area >= solid.area * .7) ? paired : solid;
+  return {...best2, threshold: thr};
+
+  function roomsFrom(wall){
   // 3. close door gaps
   const rDoor = Math.max(1, Math.round(doorM / 2 * pxPerM));
   wall = morph(morph(wall, rDoor, true), rDoor, false);
@@ -102,5 +129,19 @@ function detectRooms(img, pxPerM, opts = {}){
     rects.filter(r => (r.x1 - r.x0) >= 2 && (r.y1 - r.y0) >= 2)       // ignore slivers under 1 m
          .forEach(r => rooms.push({x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0, n}));
   });
-  return {rooms, roomCount: n, threshold: thr};
+  // walls that miss each other by one grid step (0.5 m) are one straight wall: move both to the longer one.
+  // The mapping keeps the order of the edges, so rooms cannot start to overlap.
+  const align = (pos, size, across) => {
+    const w = new Map();
+    rooms.forEach(r => [r[pos], r[pos] + r[size]].forEach(e => w.set(e, (w.get(e) || 0) + r[across])));
+    const es = [...w.keys()].sort((a, b) => a - b), to = new Map();
+    for (let i = 0; i < es.length; i++){
+      if (es[i + 1] === es[i] + 1){ const k = w.get(es[i + 1]) > w.get(es[i]) ? es[i + 1] : es[i]; to.set(es[i], k); to.set(es[i + 1], k); i++; }
+      else to.set(es[i], es[i]);
+    }
+    rooms.forEach(r => { const a = to.get(r[pos]), b = to.get(r[pos] + r[size]); r[pos] = a; r[size] = b - a; });
+  };
+  align('x', 'w', 'h'); align('y', 'h', 'w');
+  return {rooms, roomCount: n, area: rooms.reduce((s, r) => s + r.w * r.h * .25, 0)};
+  }
 }
