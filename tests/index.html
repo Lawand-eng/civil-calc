@@ -202,6 +202,10 @@ test('a room named "پەیژە" becomes the stair', () => {
   const s = stairSpotOf(buildingOf([rs, rs], 5).floors);
   ok(s && s.named && s.x0 === 12 && s.y0 === 0, JSON.stringify(s));
 });
+test('the automatic stair goes to the corridor or hall, not to the bathroom', () => {
+  const rs = [room(0, 0, 5, 5, 'Living room'), room(5, 0, 3, 3, 'Bathroom'), room(5, 3, 3, 4, 'Corridor')], at = q => stairSpotOf(buildingOf([q, q], 5).floors);
+  ok(at(rs).y0 === 6, 'corridor'); ok(at(rs.slice(0, 2)).x1 === 10, 'hall');
+});
 test('no stair on a one-floor house; automatic stair when nothing is named', () => {
   ok(stairSpotOf(buildingOf([tpl(150)], 5).floors) === null);
   ok(stairSpotOf(buildingOf([tpl(150), tpl(150)], 5).floors) !== null);

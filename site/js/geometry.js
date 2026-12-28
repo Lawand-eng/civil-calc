@@ -193,8 +193,8 @@ function entranceBay(Fs, colPts){
   return out;
 }
 
-/* Stairs: a room named "پەیژە / stairs / درج" is used as the stair; otherwise the smallest
-   ground-floor room that fits a 2.5 × 3 m U-stair. The stair must stay inside every floor. */
+/* Stairs: a room named "پەیژە / stairs / درج" is used as the stair; otherwise the best
+   ground-floor room (stairRank, then the smallest) that fits a 2.5 × 3 m U-stair. The stair must stay inside every floor. */
 /* What a room is, from its name (any of the three languages); '' when the name says nothing. */
 const ROOM_KINDS = [
   ['bath', /حەمام|حمام|تەوالێت|تەوالیت|ئاودەست|سەرئاو|توالیت|تواليت|مرحاض|دورة|\bbath|toilet|shower|\bwc\b/i],
@@ -217,6 +217,8 @@ function realRooms(rs){
 }
 
 const STAIR_NAME = /پەیژە|قادرمە|پلیکان|stair|درج|سلم/i;
+// where people put a stair: corridor or store first, then the hall, any other room, and a kitchen or bathroom only if nothing else fits
+const stairRank = r => { const k = roomKind(r.name); return k === 'other' ? 0 : k === 'bath' ? 4 : k === 'kitchen' ? 3 : /هۆڵ|دانیشتن|صالة|living|\bhall\b/i.test(r.name || '') ? 1 : 2; };
 function stairSpotOf(Fs){
   const N = Fs.length; if (N < 2) return null;
   const fits = s => { for (let f = 0; f < N; f++) for (let x = s.x0; x < s.x1; x++) for (let y = s.y0; y < s.y1; y++) if (!Fs[f].cellSet.has(x + ',' + y)) return false; return true; };
@@ -225,7 +227,7 @@ function stairSpotOf(Fs){
     const s = {x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + r.h, alongZ: r.h >= r.w, named: true};
     if (fits(s)) return s;
   }
-  const cands = Fs[0].rooms.filter(r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6).sort((a, b) => a.w * a.h - b.w * b.h);
+  const cands = Fs[0].rooms.filter(r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6).sort((a, b) => stairRank(a) - stairRank(b) || a.w * a.h - b.w * b.h);
   for (const r of cands){
     const alongZ = r.h >= 6 && r.w >= 5, sx = alongZ ? 5 : 6, sz = alongZ ? 6 : 5;
     const s = {x0: r.x + r.w - sx, x1: r.x + r.w, y0: r.y, y1: r.y + sz, alongZ};
