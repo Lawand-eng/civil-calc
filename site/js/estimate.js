@@ -130,6 +130,10 @@ function estimate(B, o){
   const hordiBlocks = o.hordi ? slabA * .85 * RULES.hordiBlocksM2 * WASTE.hordi : 0;
   const facadeArea = Math.max(0, sum(F => F.Pext) * H + parapetLen * 1.4 - opExt);
 
+  // stone: the whole facade, or only the bay around the entrance
+  const bayArea = entranceBay(Fs, B.colPts).reduce((s, q) => s + (q.s1 - q.s0) * H - q.holes.reduce((t, o) => t + (o.s1 - o.s0) * (o.y1 - o.y0), 0), 0);
+  const cladArea = o.stone ? facadeArea : bayArea;
+
   /* ---- bathrooms & kitchen ---- */
   const wet = wetRooms(Fs), doorA = .9 * 2.1;
   const kitLen = wet.kits.reduce((s, k) => s + Math.min(RULES.kitMax, k.P * RULES.kitShare), 0);
@@ -174,7 +178,7 @@ function estimate(B, o){
       ['block', blocks20, 'pcs', P.block, {walls: outerArea, out: yardWall}], blocks15 > 0 && ['block2', blocks15, 'pcs', P.block2, 'walls'],
       ['cement', total_(cementBy), 'bag', P.cement, cementBy], ['sand', total_(sandBy), 'm3', P.sand, sandBy],
       insul !== 'none' && ['insR', roofA, 'm2', P.insR, 'walls'], insul === 'all' && ['insW', facadeArea, 'm2', P.insW, 'walls'],
-      ['gyp', gypBags, 'bag', P.gyp, 'finish'], o.stone && ['clad', facadeArea, 'm2', P.clad, 'finish'],
+      ['gyp', gypBags, 'bag', P.gyp, 'finish'], cladArea > 0 && ['clad', cladArea, 'm2', P.clad, 'finish'],
       ['tile', builtArea * WASTE.tile, 'm2', P.tile, 'finish'], ['wtile', wallTile * WASTE.tile, 'm2', P.wtile, 'finish'],
       N > 1 && ['stairtile', stairTile * WASTE.tile, 'm2', P.stair, 'finish'],
       ['paint', gypArea * .25 * WASTE.paint, 'L', P.paint, 'finish'],

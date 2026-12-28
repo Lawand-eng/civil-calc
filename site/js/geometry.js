@@ -163,8 +163,8 @@ function openingsFor(r, floor, isFront, colPts){
     const s = [...stops].sort((a, b) => a - b);
     for (let i = 0; i < s.length - 1; i++){
       const a = s[i], len = s[i+1] - a; if (len < 1.6) continue;
-      const n = Math.max(1, Math.floor(len / 3.2)), ww = Math.min(1.5, len / n * .5);
-      for (let k = 0; k < n; k++){ const c = a + (k + .5) * len / n; list.push({s0: c - ww/2, s1: c + ww/2, y0: .9, y1: 2.2, type: 'win'}); }
+      const n = Math.max(1, Math.floor(len / 3.2)), ww = isFront ? Math.min(2.2, len / n * .62) : Math.min(1.5, len / n * .5), y0 = isFront ? .5 : .9, y1 = isFront ? 2.3 : 2.2;
+      for (let k = 0; k < n; k++){ const c = a + (k + .5) * len / n; list.push({s0: c - ww/2, s1: c + ww/2, y0, y1, type: 'win'}); }
     }
     if (isFront && list.length){
       const k = Math.floor(list.length / 2), c = (list[k].s0 + list[k].s1) / 2;
@@ -173,6 +173,24 @@ function openingsFor(r, floor, isFront, colPts){
     }
   } else if (r.len >= 1.8){ const c = r.len / 2; list.push({s0: c - .45, s1: c + .45, y0: 0, y1: 2.1, type: 'gap'}); }
   return list;
+}
+
+/* The entrance bay: a 3.2 m wide stone-clad strip around the main door, carried up every floor whose
+   front wall stands on the same line. Drawn by the 3D view and counted by estimate.js. */
+function entranceBay(Fs, colPts){
+  const r0 = Fs[0].front; if (!r0) return [];
+  const door = openingsFor(r0, 0, true, colPts).find(o => o.type === 'door'); if (!door) return [];
+  const c = r0.a * U + (door.s0 + door.s1) / 2, out = [];
+  for (let f = 0; f < Fs.length; f++){
+    const r = Fs[f].front; if (!r || r.fixed !== r0.fixed) break;
+    const s0 = Math.max(0, c - 1.6 - r.a * U), s1 = Math.min(r.len, c + 1.6 - r.a * U); if (s1 - s0 < 1.5) break;
+    // a window that the edge would cut through moves the edge to the window's side
+    const ops = openingsFor(r, f, true, colPts); let a = s0, b = s1;
+    ops.forEach(o => { if (o.s0 < a && o.s1 > a) a = o.s1 + .05; if (o.s0 < b && o.s1 > b) b = o.s0 - .05; });
+    if (b - a < 1.2) break;
+    out.push({f, r, s0: a, s1: b, holes: ops.filter(o => o.s0 >= a && o.s1 <= b)});
+  }
+  return out;
 }
 
 /* Stairs: a room named "پەیژە / stairs / درج" is used as the stair; otherwise the smallest

@@ -130,7 +130,8 @@ test('weaker soil gives bigger footings', () => {
 });
 test('stone cladding adds a cladding line and raises the cost', () => {
   const plain = run([tpl(150)]).e, stone = run([tpl(150)], {stone: true}).e;
-  ok(stone.groups.some(g => g.list.some(m => m.k === 'clad')) && stone.total > plain.total);
+  const q = e => e.groups.flatMap(g => g.list).find(m => m.k === 'clad').q;
+  ok(q(plain) > 3 && q(plain) < 15 && q(stone) > 5 * q(plain) && stone.total > plain.total, `${q(plain)} ${q(stone)}`);
 });
 test('turning off the yard removes its costs', () => {
   const y = run([tpl(150)], {yard: true}).e, n = run([tpl(150)], {yard: false}).e;
