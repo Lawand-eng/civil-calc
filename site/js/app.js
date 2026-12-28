@@ -5,6 +5,7 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 let mode = 'quick';
 let plans = [[]];     // plans[f] = rooms of floor f (units of 0.5 m: {x,y,w,h,name}); null = same as the floor below
+let ops = [{}];       // ops[f] = doors & windows moved by hand on floor f: {runKey: [openings]} (geometry.js); null = like plans[f]
 let curF = 0;         // floor being edited
 let rooms = plans[0];
 let sel = -1;
@@ -13,7 +14,7 @@ const PX = 20, GW = 30, GH = 20, M = 10; // px per metre, grid metres, margin px
 /* ---------------- ready-made houses ---------------- */
 const template = k => TEMPLATES[k].map(r => ({...r, name: t(r.name)}));
 function loadTemplate(k){
-  plans = [template(k)]; mode = 'plan';
+  plans = [template(k)]; ops = [{}]; mode = 'plan';
   useFloor(0); setMode('plan');
 }
 const loadSample = () => loadTemplate(150);
@@ -25,16 +26,23 @@ function resolvedPlans(){
   for (let i = 0; i < floorsN(); i++) out.push(i === 0 ? (plans[0] || []) : (plans[i] || out[i - 1]));
   return out;
 }
+// a floor that follows the one below also gets its hand-made doors and windows; a main door becomes a balcony door upstairs
+const upstairs = o => Object.fromEntries(Object.entries(o).map(([k, list]) => [k, list.map(q => q.type === 'door' ? {...q, type: 'bdoor'} : {...q})]));
+function resolvedOps(){
+  const out = [];
+  for (let i = 0; i < floorsN(); i++) out.push(i === 0 || plans[i] ? ops[i] || {} : upstairs(out[i - 1]));
+  return out;
+}
 const linked = () => curF > 0 && !plans[curF];
 function useFloor(i){
   curF = Math.max(0, Math.min(i, floorsN() - 1));
   if (!plans[0]) plans[0] = [];
   rooms = linked() ? resolvedPlans()[curF] : plans[curF];
-  sel = -1; renderFloorTabs(); drawPlan(); renderRoomList();
+  sel = -1; opSel = null; renderFloorTabs(); drawPlan(); renderRoomList();
 }
 // any edit on a floor that follows the one below gives it its own copy first
 function editable(){
-  if (linked()){ plans[curF] = clone(resolvedPlans()[curF]); rooms = plans[curF]; renderFloorTabs(); }
+  if (linked()){ const o = resolvedOps()[curF]; plans[curF] = clone(resolvedPlans()[curF]); ops[curF] = o; rooms = plans[curF]; renderFloorTabs(); }
 }
 function renderFloorTabs(){
   const N = floorsN(), box = $('fTabs');
@@ -47,8 +55,8 @@ $('fTabs').onclick = e => { const b = e.target.closest('button'); if (b) useFloo
 $('sameBelow').onchange = e => {
   if (e.target.checked){
     if (!confirm(t('cf_same'))){ e.target.checked = false; return; }
-    plans[curF] = null;
-  } else plans[curF] = clone(resolvedPlans()[curF]);
+    plans[curF] = null; ops[curF] = null;
+  } else editable();
   useFloor(curF); calc();
 };
 
@@ -59,7 +67,7 @@ function setMode(m){
   $('tabPlan').classList.toggle('on', m === 'plan');
   $('quickBox').hidden = m !== 'quick';
   $('planBox').hidden = m !== 'plan';
-  if (m === 'plan' && !(plans[0] || []).length){ plans = [template(150)]; useFloor(0); }
+  if (m === 'plan' && !(plans[0] || []).length){ plans = [template(150)]; ops = [{}]; useFloor(0); }
   calc();
 }
 
@@ -82,7 +90,7 @@ function drawPlan(preview){
   if (curF > 0) resolvedPlans()[curF - 1].forEach(r => svg.append(el('rect', {x:u2p(r.x), y:u2p(r.y), width:r.w*U*PX, height:r.h*U*PX, fill:'none', stroke:'#5b6b80', 'stroke-width':1.5, 'stroke-dasharray':'6 5'})));
   const faded = linked();
   rooms.forEach((r, i) => {
-    const g = el('g', {style:'cursor:pointer', opacity: faded ? .55 : 1});
+    const g = el('g', {style: opMode ? 'pointer-events:none' : 'cursor:pointer', opacity: faded ? .55 : 1});
     g.append(el('rect', {x:u2p(r.x), y:u2p(r.y), width:r.w*U*PX, height:r.h*U*PX, fill: i===sel? 'rgba(242,140,40,.35)':'rgba(63,167,214,.18)', stroke:'#cfe3f2', 'stroke-width':3}));
     const cx = u2p(r.x + r.w/2), cy = u2p(r.y + r.h/2);
     const t1 = el('text', {x:cx, y:cy-2, 'text-anchor':'middle', 'font-size':12, 'font-weight':600, fill:'#e8edf3'}); t1.textContent = r.name;
@@ -96,7 +104,8 @@ function drawPlan(preview){
     svg.append(g);
   });
   // the stair (same spot the 3D view and the quantities use), drawn as treads
-  const st = mode === 'plan' && window.APP?.params.N > 1 ? stairSpotOf(window.APP.layout.floors) : null;
+  const live = mode === 'plan' && window.APP && !window.APP.params.empty && window.APP.layout.floors[curF] ? window.APP.layout : null, st = live && live.stair;
+  if (live && !move) drawOpenings(live.floors[curF]);
   if (st){
     const g = el('g', {'pointer-events': 'none'});
     const x0 = u2p(st.x0), y0 = u2p(st.y0), x1 = u2p(st.x1), y1 = u2p(st.y1);
@@ -117,6 +126,61 @@ function drawPlan(preview){
     t.textContent = `${p.w*U} × ${p.h*U} ${I18N[LANG].un_m}`; svg.append(t);
   }
 }
+/* ---------------- doors & windows on the plan ----------------
+   Automatic ones come from geometry.js. Touching one stores that whole wall in ops[floor] and the rest stays automatic. */
+let opMode = false, opAdd = null, opSel = null, opDrag = null;       // opSel = {k: runKey, i: index}
+const opRun = () => opSel && window.APP?.layout.floors[curF]?.runs.find(r => runKey(r) === opSel.k);
+function drawOpenings(F){
+  const PM = PX, pt = (r, s, off) => r.o === 'h' ? [u2p(r.a) + s * PM, u2p(r.fixed) + off] : [u2p(r.fixed) + off, u2p(r.a) + s * PM];
+  const g = el('g', {'pointer-events': 'none'});
+  F.runs.forEach(r => openingsFor(r).forEach((o, i) => {
+    const on = opSel && opSel.k === runKey(r) && opSel.i === i, c = on ? '#ffb36b' : o.type === 'win' ? '#6fd0ff' : o.type === 'pass' ? '#5b6b80' : '#7ee2a8', [xa, ya] = pt(r, o.s0, 0), [xb, yb] = pt(r, o.s1, 0);
+    g.append(el('line', {x1: xa, y1: ya, x2: xb, y2: yb, stroke: '#0f1822', 'stroke-width': 7}), el('line', {x1: xa, y1: ya, x2: xb, y2: yb, stroke: c, 'stroke-width': on ? 6 : o.type === 'win' ? 3.5 : 2}));
+    if (o.type === 'gap' || o.type === 'door'){ const d = r.ext ? -r.out : o.side || 1, w = (o.s1 - o.s0) * PM, [xc, yc] = pt(r, o.s0, d * w), sw = (r.o === 'h') === (d > 0) ? 0 : 1; g.append(el('path', {d: `M${xa} ${ya}L${xc} ${yc}A${w} ${w} 0 0 ${sw} ${xb} ${yb}`, fill: 'none', stroke: c, 'stroke-width': 1.3})); }
+  }));
+  svg.append(g);
+}
+// nearest wall to a point on the plan: {r, s} with s in metres along it
+function wallAt(e){
+  const p0 = svg.createSVGPoint(); p0.x = e.clientX; p0.y = e.clientY; const p = p0.matrixTransform(svg.getScreenCTM().inverse()), x = (p.x - M) / PX, y = (p.y - M) / PX;
+  let best = null; (window.APP?.layout.floors[curF]?.runs || []).forEach(r => { const [al, ac] = r.o === 'h' ? [x, y] : [y, x], s = al - r.a * U, d = Math.abs(ac - r.fixed * U); if (d < .55 && s > -.1 && s < r.len + .1 && (!best || d < best.d)) best = {r, s, d}; });
+  return best;
+}
+const fitsWall = (list, i, r) => { const o = list[i]; return o.s0 >= .1 - 1e-6 && o.s1 <= r.len - .1 + 1e-6 && list.every((q, k) => k === i || q.s1 <= o.s0 - .04 || q.s0 >= o.s1 + .04); };
+function storeOps(r, list){
+  editable(); ops[curF] = ops[curF] || {}; ops[curF][runKey(r)] = list.map(o => ({...o, s0: Math.round(o.s0 * 100) / 100, s1: Math.round(o.s1 * 100) / 100})); calc(); showOp();
+}
+function showOp(){
+  const r = opRun(), o = r && openingsFor(r)[opSel.i]; $('opSel').hidden = !opMode || !o;
+  if (!o) return; $('opName').textContent = t({door: 'op_door_n', win: 'op_win_n'}[o.type] || 'op_' + o.type); $('opW').value = Math.round((o.s1 - o.s0) * 100) / 100; $('opFlip').hidden = o.type !== 'gap';
+}
+function setOpAdd(k){ opAdd = opAdd === k ? null : k; $('opDoor').classList.toggle('on', opAdd === 'door'); $('opWin').classList.toggle('on', opAdd === 'win'); }
+function opDown(e){
+  const w = wallAt(e); if (!w){ opSel = null; showOp(); drawPlan(); return; }
+  const {r, s} = w, list = openingsFor(r).map(o => ({...o})), k = runKey(r), hit = list.findIndex(o => s > o.s0 - .12 && s < o.s1 + .12);
+  if (opAdd && hit < 0){
+    if (opAdd === 'win' && !r.ext){ toast(t('op_nowin')); return; }
+    const up = curF > 0, o = opAdd === 'win' ? {type: 'win', y0: .9, y1: 2.2, w: 1.2} : r.ext ? up ? {type: 'bdoor', y0: 0, y1: 2.3, w: 1.4} : {type: 'door', y0: 0, y1: 2.3, w: 1.1} : {type: 'gap', y0: 0, y1: 2.1, w: .9, side: 1};
+    const c = Math.max(o.w / 2 + .1, Math.min(r.len - o.w / 2 - .1, s)), q = {s0: c - o.w / 2, s1: c + o.w / 2, y0: o.y0, y1: o.y1, type: o.type, ...(o.side ? {side: 1} : {})}; list.push(q); list.sort((a, b) => a.s0 - b.s0);
+    if (!fitsWall(list, list.indexOf(q), r)){ toast(t('op_noroom')); return; }
+    opSel = {k, i: list.indexOf(q)}; setOpAdd(null); storeOps(r, list); return;
+  }
+  if (hit < 0){ opSel = null; showOp(); drawPlan(); return; }
+  opSel = {k, i: hit}; opDrag = {r, s, o: {...list[hit]}, moved: false}; svg.setPointerCapture(e.pointerId); showOp(); drawPlan();
+}
+function opMove(e){
+  const p0 = svg.createSVGPoint(); p0.x = e.clientX; p0.y = e.clientY; const p = p0.matrixTransform(svg.getScreenCTM().inverse()), {r, o} = opDrag;
+  const s = ((r.o === 'h' ? p.x : p.y) - M) / PX - r.a * U, w = o.s1 - o.s0, c = Math.round(((o.s0 + o.s1) / 2 + s - opDrag.s) * 20) / 20, list = r.open.map(q => ({...q}));
+  Object.assign(list[opSel.i], {s0: c - w / 2, s1: c + w / 2}); if (!fitsWall(list, opSel.i, r)) return;
+  r.open[opSel.i] = list[opSel.i]; opDrag.moved = true; drawPlan();
+}
+$('opMode').onclick = () => { opMode = !opMode; opSel = null; setOpAdd(null); $('opMode').classList.toggle('on', opMode); $('opTools').hidden = $('opHint').hidden = !opMode; showOp(); drawPlan(); };
+$('opDoor').onclick = () => setOpAdd('door'); $('opWin').onclick = () => setOpAdd('win');
+$('opAuto').onclick = () => { if (!confirm(t('op_auto_cf', {n: curF + 1}))) return; editable(); ops[curF] = {}; opSel = null; calc(); showOp(); };
+$('opDel').onclick = () => { const r = opRun(); if (!r) return; const list = openingsFor(r).filter((_, i) => i !== opSel.i); opSel = null; storeOps(r, list); };
+$('opFlip').onclick = () => { const r = opRun(); if (!r) return; storeOps(r, openingsFor(r).map((o, i) => i === opSel.i ? {...o, side: -(o.side || 1)} : o)); };
+$('opW').onchange = () => { const r = opRun(); if (!r) return; const w = Math.max(.5, Math.min(4, v('opW'))), list = openingsFor(r).map(o => ({...o})), o = list[opSel.i], c = Math.max(w / 2 + .1, Math.min(r.len - w / 2 - .1, (o.s0 + o.s1) / 2)); o.s0 = c - w / 2; o.s1 = c + w / 2; if (!fitsWall(list, opSel.i, r)){ toast(t('op_noroom')); showOp(); return; } storeOps(r, list); };
+
 function norm(d){ return {x:Math.min(d.x0,d.x1), y:Math.min(d.y0,d.y1), w:Math.abs(d.x1-d.x0), h:Math.abs(d.y1-d.y0)}; }
 function toUnit(e){
   const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
@@ -125,8 +189,9 @@ function toUnit(e){
   return {x: clamp(Math.round((p.x - M)/(U*PX)), GW*2), y: clamp(Math.round((p.y - M)/(U*PX)), GH*2)};
 }
 let drag = null, move = null;
-svg.addEventListener('pointerdown', e => { const u = toUnit(e); drag = {x0:u.x, y0:u.y, x1:u.x, y1:u.y}; sel = -1; svg.setPointerCapture(e.pointerId); drawPlan(drag); });
+svg.addEventListener('pointerdown', e => { if (opMode){ opDown(e); return; } const u = toUnit(e); drag = {x0:u.x, y0:u.y, x1:u.x, y1:u.y}; sel = -1; svg.setPointerCapture(e.pointerId); drawPlan(drag); });
 svg.addEventListener('pointermove', e => {
+  if (opDrag){ opMove(e); return; }
   if (move){
     const r = rooms[move.i], u = toUnit(e);
     const nx = Math.max(0, Math.min(GW*2 - r.w, move.x0 + u.x - move.ux)), ny = Math.max(0, Math.min(GH*2 - r.h, move.y0 + u.y - move.uy));
@@ -136,6 +201,7 @@ svg.addEventListener('pointermove', e => {
   if (!drag) return; const u = toUnit(e); drag.x1 = u.x; drag.y1 = u.y; drawPlan(drag);
 });
 svg.addEventListener('pointerup', () => {
+  if (opDrag){ const d = opDrag; opDrag = null; if (d.moved) storeOps(d.r, openingsFor(d.r)); return; }
   if (move){ const m = move; move = null; renderFloorTabs(); if (m.moved) calc(); return; }
   if (!drag) return;
   const p = norm(drag); drag = null;
@@ -154,7 +220,7 @@ function addRoomNum(){
 }
 function clearFloor(){
   if (!confirm(t('cf_clear', {n: curF + 1}))) return;
-  plans[curF] = []; rooms = plans[curF]; sel = -1; renderFloorTabs(); drawPlan(); renderRoomList(); calc();
+  plans[curF] = []; ops[curF] = {}; rooms = plans[curF]; sel = -1; renderFloorTabs(); drawPlan(); renderRoomList(); calc();
 }
 function renderRoomList(){
   const ul = $('roomList'); ul.innerHTML = '';
@@ -203,7 +269,8 @@ function readOptions(){
     b: v('beamB'), d: v('beamD'), a: v('colA'), ftype: $('foundType').value, soil: +$('soil').value || 15, dig: v('digD'),
     raftT: v('raftT'), stripW: v('stripW'), stripD: v('stripD'), blockM2: v('blockM2'), gypKg: v('gypKg'), gypBag: v('gypBag'),
     ready: $('readyMix').checked, yard: $('yard').checked, stone: (window.FACADE || 'cream') === 'stone',
-    insul: $('insul').value, sewer: $('sewer').value, labOn: $('labOn').checked, quality: $('quality').value, P,
+    insul: $('insul').value, sewer: $('sewer').value, labOn: $('labOn').checked, quality: $('quality').value, look: $('look').value, garage: $('garage').checked, roof: $('roofStair').checked,
+    lot: $('lotOn').checked ? {w: v('lotW'), d: v('lotD'), front: v('lotF'), left: v('lotL')} : null, P,
   };
 }
 
@@ -211,10 +278,12 @@ function calc(){
   const o = readOptions(), N = o.N;
   const fplans = mode === 'plan' ? resolvedPlans() : Array(N).fill(quickRooms(v('L'), v('W')));
   const empty = !fplans[0].length;
-  const B = buildingOf(empty ? [[{x:0, y:0, w:2, h:2, name:''}]] : fplans, v('maxSpan') || 5);
+  const B = buildingOf(empty ? [[{x:0, y:0, w:2, h:2, name:''}]] : fplans, v('maxSpan') || 5, {ops: mode === 'plan' && !empty ? resolvedOps() : null, lot: o.lot, roof: o.roof && !empty, garage: o.garage});
   if (empty) o.yard = false;
   const e = estimate(B, o);
   if (empty){ e.total = e.lo = e.hi = 0; }
+  $('lotBox').hidden = !o.lot;
+  if (o.lot) $('lotInfo').textContent = B.lot.fits ? t('lot_info', {a: f(o.lot.w * o.lot.d), r: f(B.lot.gap.r, 1), b: f(B.lot.gap.b, 1)}) : t('lot_bad', {w: f((B.union.bbox.maxX - B.union.bbox.minX) * U, 1), d: f((B.union.bbox.maxY - B.union.bbox.minY) * U, 1)});
   const byQuality = ['eco', 'mid', 'good'].map(q => ({q, total: empty ? 0 : q === o.quality ? e.total : estimate(B, {...o, quality: q}).total}));
   const payMax = Math.max(1, ...e.phases.map(p => p.c)); let paid = 0;
   const ba = Math.max(1, e.builtArea), m2 = t('un_m2');
@@ -250,7 +319,7 @@ function calc(){
     </div>
 
     ${empty ? '' : e.warnings.map(w => `<div class="note warnbox">${t('w_' + w)}</div>`).join('')}
-    <div class="rtabs noprint">${tab('mat')}${tab('pay')}${tab('struct')}${tab('time')}</div>
+    <div class="rtabs noprint">${tab('mat')}${tab('pay')}${tab('struct')}${tab('draw')}${tab('time')}</div>
 
     ${panel('mat', `<div class="card">
       <h2>${t('mat_title')}</h2>
@@ -289,6 +358,12 @@ function calc(){
       </div>
     </div>`)}
 
+    ${panel('draw', `<div class="card">
+      <h2>${t('draw_title')}</h2><p class="hint noprint">${t('draw_hint')}</p>
+      <div class="row noprint" style="margin-bottom:12px"><button class="btn" type="button" onclick="printPlans()">${t('draw_btn')}</button></div>
+      ${empty ? '' : B.floors.map((F, i) => `<div class="sheet">${planSVG(B, i, {title: $('projName').value.trim() || t('rep_title'), floor: t('floor_n', {n: i + 1}), colSide: e.colSide, note: t('draw_note'), m2: 'm²', label: (r, k) => r.name || t('room_n', {n: k + 1})})}</div>`).join('')}
+    </div>`)}
+
     ${panel('time', `<div class="card gantt">
       <h2>${t('tl_title')}</h2>
       ${tl.rows.map(r => `<div class="gr"><span>${t('tl_' + r.k)}</span><div class="track"><i style="inset-inline-start:${r.s / tl.total * 100}%;width:${r.d / tl.total * 100}%"></i></div><b>${f(r.d, 1)} ${t('weeks')}</b></div>`).join('')}
@@ -298,10 +373,10 @@ function calc(){
     <div class="note">${t('note')}</div>
   `;
 
-  window.APP = {layout: B, params: {N, H: o.H, t: o.T, b: o.b, d: e.d, a: o.a, foundType: o.ftype, raftT: o.raftT, stripW: o.stripW, stripD: o.stripD, footings: e.footings, colSide: e.colSide, yard: o.yard, empty}};
+  window.APP = {layout: B, params: {N, H: o.H, t: o.T, b: o.b, d: e.d, a: o.a, foundType: o.ftype, raftT: o.raftT, stripW: o.stripW, stripD: o.stripD, footings: e.footings, colSide: e.colSide, yard: o.yard, look: o.look, empty}};
   window.dispatchEvent(new Event('layoutchange'));
-  $('stairWarn').hidden = mode !== 'plan' || N < 2 || empty || !!stairSpotOf(B.floors);
-  if (mode === 'plan' && !drag && !move) drawPlan();      // refresh the stair drawn on the plan
+  $('stairWarn').hidden = mode !== 'plan' || (N < 2 && !o.roof) || empty || !!B.stair;
+  if (mode === 'plan' && !drag && !move && !opDrag) drawPlan();      // refresh the stair drawn on the plan
   save(); record();
 }
 window.addEventListener('stylechange', () => calc());
@@ -323,12 +398,18 @@ async function printReport(){
   print();
 }
 
+function printPlans(){
+  document.body.classList.add('onlyPlan');
+  addEventListener('afterprint', () => document.body.classList.remove('onlyPlan'), {once: true});
+  print();
+}
+
 /* ---------------- projects (several, saved in this browser) ---------------- */
-const SKIP = new Set(['planImg', 'projSel', 'pImp', 'sameBelow', 'addW', 'addH']);
+const SKIP = new Set(['planImg', 'projSel', 'pImp', 'sameBelow', 'addW', 'addH', 'opW']);
 const KEYS = [...document.querySelectorAll('.inputs input, .inputs select')].map(e => e.id).filter(id => id && !SKIP.has(id));
 const readVals = () => Object.fromEntries(KEYS.map(k => [k, $(k).type === 'checkbox' ? $(k).checked : $(k).value]));
-const DEFAULTS = {mode: 'quick', plans: [[]], bgImg: null, vals: readVals()};
-const snapshot = () => ({mode, plans, bgImg, vals: readVals()});
+const DEFAULTS = {mode: 'quick', plans: [[]], bgImg: null, vals: readVals(), ops: [{}]};
+const snapshot = () => ({mode, plans, ops, bgImg, vals: readVals()});
 const STORE = 'civilCalcProjects';
 let db = {current: null, list: {}};
 const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -349,6 +430,7 @@ function applySnapshot(d){
   if (d.vals && !('labOn' in d.vals) && +d.vals.p_labor > 0) $('labOn').checked = false;
   plans = d.plans && d.plans.length ? d.plans : [d.rooms || []];
   if (!plans[0]) plans[0] = [];
+  ops = Array.isArray(d.ops) ? d.ops : [{}];
   bgImg = d.bgImg || null; setImgUI();
   useFloor(0); setMode(d.mode || 'quick');
 }
@@ -391,7 +473,7 @@ function resetHistory(){ hist = []; hpos = -1; updateUndo(); }
 function record(){
   clearTimeout(recTimer);
   recTimer = setTimeout(() => {
-    const s = JSON.stringify({mode, plans, vals: readVals()});
+    const s = JSON.stringify({mode, plans, ops, vals: readVals()});
     if (s === hist[hpos]) return;
     hist = hist.slice(0, hpos + 1); hist.push(s);
     if (hist.length > 80) hist.shift();
@@ -506,7 +588,7 @@ $('autoBtn').onclick = async () => {
   // keep what fits on the drawing grid
   const found = res.rooms.filter(r => r.x + r.w <= GW * 2 && r.y + r.h <= GH * 2);
   if (!found.length){ toast(t('ad_none')); return; }
-  editable();
+  editable(); ops[curF] = {};
   plans[curF] = found.map(r => ({x: r.x, y: r.y, w: r.w, h: r.h, name: t('room_n', {n: r.n})}));
   rooms = plans[curF]; sel = -1;
   renderFloorTabs(); drawPlan(); renderRoomList(); calc();

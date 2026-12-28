@@ -88,7 +88,10 @@ function wallsOf(rs){
    Every external wall line carries a beam. Where two lines are further apart than the
    allowed span, the furthest internal wall line (≥2.5 m of wall) that keeps the span is
    added — fewer columns, like an engineer would do; with no wall there, a plain grid line. */
-function buildingOf(fplans, maxSpanM = 5){
+/* opt (all optional): ops   = per floor {runKey: [openings]} set by hand on the plan
+                       lot   = {w, d, front, left} the land in metres; none = a yard of 3.5 m around and 5.5 m in front
+                       roof  = the stair goes on to the roof (stair house); garage = a covered parking place */
+function buildingOf(fplans, maxSpanM = 5, opt = {}){
   const floors = fplans.map(wallsOf), N = floors.length;
   const all = wallsOf(fplans.flat());
   const union = all.cellSet, {minX, minY, maxX, maxY} = all.bbox;
@@ -147,33 +150,118 @@ function buildingOf(fplans, maxSpanM = 5){
   });
   const tie = beamsFor(floors[0].cellSet);
   const unionEdge = boundaryRuns(union);
-  return {floors, N, colPts, trib, tieBeams: tie.beams, tieLen: tie.len,
+  const lot = lotOf(all.bbox, opt.lot);
+  let door = null, stair = null;
+  // try the possible places for the stair until one leaves every door free
+  const layOut = st => { door = null; return floors.reduce((s, F, i) => { autoOpenings(F, i, {colPts, lot, stair: st, door}); if (i === 0) door = F.doorX; return s + F.blocked; }, st && st.tight ? .5 : 0); };
+  let least = Infinity;
+  for (const st of stairSpots(floors, opt.roof)){ const bad = layOut(st); if (bad < least){ least = bad; stair = st; } if (!bad) break; }
+  layOut(stair);
+  floors.forEach((F, i) => {
+    const own = opt.ops && opt.ops[i]; if (own) F.runs.forEach(r => { const k = own[runKey(r)]; if (k) r.open = k.map(o => ({...o})); }); });
+  const park = opt.garage ? parkOf(floors[0], lot, door) : null;
+  return {floors, N, colPts, trib, lot, stair, roofStair: !!(opt.roof && stair), park, tieBeams: tie.beams, tieLen: tie.len,
           union: {cells: toArr(union), bbox: all.bbox, A: union.size * U * U, Pext: unionEdge.reduce((s, r) => s + r.len, 0)}};
 }
 
-/* windows & doors along a wall run — shared by the quantities and the 3D view */
-function openingsFor(r, floor, isFront, colPts){
-  const list = [];
-  if (r.ext){
-    const stops = new Set([0, r.len]);       // windows go between columns, never on top of them
-    colPts.forEach(([px, py]) => {
-      if (r.o === 'h' && py === r.fixed && px > r.a && px < r.b) stops.add((px - r.a) * U);
-      if (r.o === 'v' && px === r.fixed && py > r.a && py < r.b) stops.add((py - r.a) * U);
-    });
-    const s = [...stops].sort((a, b) => a - b);
-    for (let i = 0; i < s.length - 1; i++){
-      const a = s[i], len = s[i+1] - a; if (len < 1.6) continue;
-      const n = Math.max(1, Math.floor(len / 3.2)), ww = isFront ? Math.min(2.2, len / n * .62) : Math.min(1.5, len / n * .5), y0 = isFront ? .5 : .9, y1 = isFront ? 2.3 : 2.2;
-      for (let k = 0; k < n; k++){ const c = a + (k + .5) * len / n; list.push({s0: c - ww/2, s1: c + ww/2, y0, y1, type: 'win'}); }
-    }
-    if (isFront && list.length){
-      const k = Math.floor(list.length / 2), c = (list[k].s0 + list[k].s1) / 2;
-      list[k] = floor === 0 ? {s0: c - .55, s1: c + .55, y0: 0, y1: 2.3, type: 'door'}
-                            : {s0: c - .7,  s1: c + .7,  y0: 0, y1: 2.3, type: 'bdoor'};
-    }
-  } else if (r.len >= 1.8){ const c = r.len / 2; list.push({s0: c - .45, s1: c + .45, y0: 0, y1: 2.1, type: 'gap'}); }
-  return list;
+/* ---------- land and parking (metres, in plan coordinates) ---------- */
+const GATE_W = 3.2;
+function lotOf(bb, lot){
+  const x0 = bb.minX * U, x1 = bb.maxX * U, z0 = bb.minY * U, z1 = bb.maxY * U;
+  const auto = {x0: x0 - 3.5, x1: x1 + 3.5, z0: z0 - 3.5, z1: z1 + 5.5, given: false, fits: true};
+  if (lot){ const a = {x0: x0 - lot.left, z1: z1 + lot.front, given: true}; a.x1 = a.x0 + lot.w; a.z0 = a.z1 - lot.d; a.fits = a.x1 >= x1 - 1e-6 && a.z0 <= z0 + 1e-6 && lot.left >= 0 && lot.front >= 0; Object.assign(auto, a.fits ? a : {fits: false}); }
+  // free space on each side; under 0.3 m the house stands against the neighbour
+  auto.gap = {l: x0 - auto.x0, r: auto.x1 - x1, b: z0 - auto.z0, f: auto.z1 - z1};
+  return auto;
 }
+// length of the yard wall: around the land, less the gate and the sides where the house itself is the boundary
+function yardWallLen(lot, bb){
+  const W = (bb.maxX - bb.minX) * U, D = (bb.maxY - bb.minY) * U, g = lot.gap;
+  return Math.max(0, 2 * (lot.x1 - lot.x0 + lot.z1 - lot.z0) - GATE_W - (g.l < .3 ? D : 0) - (g.r < .3 ? D : 0) - (g.b < .3 ? W : 0) - (g.f < .3 ? W : 0));
+}
+// a 3.3 × 5.2 m covered place behind the gate, on the side away from the main door
+function parkOf(F, lot, doorX){
+  const mid = (lot.x0 + lot.x1) / 2, sides = doorX !== null && doorX < mid ? ['r', 'l'] : ['l', 'r'];
+  for (const s of sides){
+    const p = s === 'l' ? {x0: lot.x0 + .15, x1: lot.x0 + 3.45} : {x0: lot.x1 - 3.45, x1: lot.x1 - .15}; p.z1 = lot.z1 - .15; p.z0 = p.z1 - 5.2;
+    if (p.z0 < lot.z0 || p.x0 < lot.x0 || p.x1 > lot.x1) continue;
+    if (!F.cells.some(([x, y]) => x * U < p.x1 && (x + 1) * U > p.x0 && y * U < p.z1 && (y + 1) * U > p.z0)) return p;
+  }
+  return null;
+}
+
+/* ---------- windows & doors ----------
+   Every wall run gets r.open = [{s0, s1, y0, y1, type, side}], s in metres along the run. Types: win, door (outside, ground floor),
+   bdoor (balcony), gap (inner door; side = the side it opens to), pass (open passage between two pieces of one room).
+   Used by the quantities, the 3D view, the plan editor and the drawings. */
+const runKey = r => [r.o, r.fixed, r.a, r.b, r.ext ? r.out : 0].join('|');
+const PASS_COST = {corr: 0, stair: 0, living: 1, '': 3, guest: 8, kitchen: 10, office: 14, kids: 16, bed: 16, store: 20, bath: 100, wc: 100, garage: 100};
+const FRONT_COST = {corr: 0, living: 1, stair: 2, '': 3, guest: 5, kitchen: 6, office: 8, store: 9, kids: 9, bed: 9, garage: 9, bath: 30, wc: 30};
+function autoOpenings(F, f, {colPts, lot, stair, door}){
+  const rs = F.rooms, use = rs.map(r => roomUse(r.name)), st = stair && {x0: stair.x0 * U, x1: stair.x1 * U, y0: stair.y0 * U, y1: stair.y1 * U};
+  if (st && stair.named) st[(stair.alongZ ? 'y' : 'x') + stair.entry] += stair.entry ? -.9 : .9;        // the landing you step on from stays free for the door
+  const hitsStair = (x0, y0, x1, y1) => !!st && x0 < st.x1 - .01 && x1 > st.x0 + .01 && y0 < st.y1 - .01 && y1 > st.y0 + .01;
+  const bathDone = new Set(); F.doorX = null; F.blocked = 0;
+  /* outside walls: one group of windows between two columns or inner walls */
+  F.runs.filter(r => r.ext).forEach(r => {
+    r.open = [];
+    const edge = r.o === 'h' ? (r.out > 0 ? lot.z1 - r.fixed * U : r.fixed * U - lot.z0) : (r.out > 0 ? lot.x1 - r.fixed * U : r.fixed * U - lot.x0);
+    r.blind = edge < 1;                                      // no openings towards a neighbour closer than 1 m
+    const inside = r.out > 0 ? r.fixed - 1 : r.fixed, at = u => rs.findIndex(q => r.o === 'h' ? u >= q.x && u < q.x + q.w && inside >= q.y && inside < q.y + q.h : u >= q.y && u < q.y + q.h && inside >= q.x && inside < q.x + q.w);
+    const stops = new Set([r.a, r.b]);
+    colPts.forEach(([px, py]) => { const [on, p] = r.o === 'h' ? [py, px] : [px, py]; if (on === r.fixed && p > r.a && p < r.b) stops.add(p); });
+    for (let u = r.a + 1; u < r.b; u++) if (at(u) !== at(u - 1)) stops.add(u);
+    const s = [...stops].sort((a, b) => a - b), front = r === F.front; r.bays = [];
+    for (let i = 0; i < s.length - 1; i++){
+      const a = (s[i] - r.a) * U, len = (s[i + 1] - s[i]) * U, ri = at(s[i]), k = ri < 0 ? '' : use[ri], wet = k === 'bath' || k === 'wc';
+      if (r.blind || len < (wet ? 1 : 1.5) || (wet && bathDone.has(ri))) continue;
+      if (wet){ bathDone.add(ri); const c = a + len / 2; r.open.push({s0: c - .3, s1: c + .3, y0: 1.5, y1: 2.1, type: 'win'}); continue; }      // small and high
+      const n = Math.max(1, Math.floor(len / 3.2)), ww = front ? Math.min(2.2, len / n * .62) : Math.min(1.5, len / n * .5), list = [];
+      for (let q = 0; q < n; q++){ const c = a + (q + .5) * len / n; list.push({s0: c - ww / 2, s1: c + ww / 2, y0: front ? .5 : .9, y1: front ? 2.3 : 2.2, type: 'win'}); }
+      if (front) r.bays.push({k, list}); r.open.push(...list);
+    }
+  });
+  /* main door: from the street into a corridor or hall; upper floors: a balcony door above it */
+  const fr = F.front; let root = 0;
+  if (fr && fr.bays.length){
+    const mid = fr.len / 2, all = fr.bays.flatMap(b => b.list.map(o => { const c = (o.s0 + o.s1) / 2, x = fr.a * U + c, y = fr.fixed * U;
+      const blocked = hitsStair(x - .55, y - .95, x + .55, y) ? 50 : 0;
+      return {o, c, x, cost: blocked + (f === 0 || door === null ? FRONT_COST[b.k] + Math.abs(c - mid) / 100 : (b.k === 'store' ? 3 : 0) + Math.abs(x - door))}; }));
+    const best = all.sort((p, q) => p.cost - q.cost)[0], o = best.o; if (best.cost >= 50) F.blocked++;
+    Object.assign(o, f === 0 ? {s0: best.c - .55, s1: best.c + .55, y0: 0, y1: 2.3, type: 'door'} : {s0: best.c - .7, s1: best.c + .7, y0: 0, y1: 2.3, type: 'bdoor'});
+    F.doorX = best.x; const ux = Math.floor(best.x / U); root = Math.max(0, rs.findIndex(q => ux >= q.x && ux < q.x + q.w && fr.fixed - 1 >= q.y && fr.fixed - 1 < q.y + q.h));
+  }
+  if (f > 0 && stair){ const i = rs.findIndex(q => stair.x0 >= q.x && stair.x0 < q.x + q.w && stair.y0 >= q.y && stair.y0 < q.y + q.h); if (i >= 0) root = i; }
+  /* inner doors: starting from the entrance (or the stair), each room gets one door, from the best room to walk through */
+  F.runs.filter(r => !r.ext).forEach(r => { r.open = []; });
+  const edges = [];
+  rs.forEach((a, i) => rs.forEach((b, j) => {
+    if (i === j) return;
+    if (a.x + a.w === b.x){ const lo = Math.max(a.y, b.y), hi = Math.min(a.y + a.h, b.y + b.h); if (hi - lo >= 2) edges.push({i, j, o: 'v', fixed: b.x, lo, hi, dir: 1}, {i: j, j: i, o: 'v', fixed: b.x, lo, hi, dir: -1}); }
+    if (a.y + a.h === b.y){ const lo = Math.max(a.x, b.x), hi = Math.min(a.x + a.w, b.x + b.w); if (hi - lo >= 2) edges.push({i, j, o: 'h', fixed: b.y, lo, hi, dir: 1}, {i: j, j: i, o: 'h', fixed: b.y, lo, hi, dir: -1}); }
+  }));
+  const seen = new Set(), put = e => {
+    const r = F.runs.find(q => !q.ext && q.o === e.o && q.fixed === e.fixed && q.a <= e.lo && q.b >= e.hi); if (!r) return;
+    const s = (e.lo - r.a) * U, len = (e.hi - e.lo) * U;
+    if (e.same){ r.open.push({s0: s + .15, s1: s + len - .15, y0: 0, y1: 2.5, type: 'pass'}); return; }
+    const w = Math.min(use[e.j] === 'bath' || use[e.j] === 'wc' || use[e.i] === 'bath' || use[e.i] === 'wc' ? .8 : .9, len - .2), cols = colPts.filter(([x, y]) => (e.o === 'h' ? y : x) === e.fixed).map(([x, y]) => ((e.o === 'h' ? x : y) - r.a) * U);
+    const good = c => { const p = r.a * U + c, y = e.fixed * U; return cols.every(q => Math.abs(q - c) >= w / 2 + .2) && !(e.o === 'h' ? hitsStair(p - w / 2, y - .9, p + w / 2, y + .9) : hitsStair(y - .9, p - w / 2, y + .9, p + w / 2)); };
+    const lo = s + w / 2 + .25, hi = s + len - w / 2 - .25; let c = s + len / 2, found = false;
+    for (let q = 0; lo + q <= hi + 1e-6; q += .1){ if (good(lo + q)){ c = lo + q; found = true; break; } if (good(hi - q)){ c = hi - q; found = true; break; } }
+    if (!found && !good(c)) F.blocked++;
+    r.open.push({s0: c - w / 2, s1: c + w / 2, y0: 0, y1: 2.1, type: 'gap', side: e.dir});
+  };
+  edges.forEach(e => { e.same = !!rs[e.i].name && rs[e.i].name === rs[e.j].name; e.cost = e.same ? -1 : PASS_COST[use[e.i]] - (use[e.j] === 'corr' ? .5 : 0) - (e.hi - e.lo) / 1000; });
+  for (let start = root; start >= 0; start = rs.findIndex((r, i) => !seen.has(i) && edges.some(e => e.i === i))){
+    seen.add(start);
+    for (;;){
+      const e = edges.filter(q => seen.has(q.i) && !seen.has(q.j)).sort((p, q) => p.cost - q.cost)[0]; if (!e) break;
+      seen.add(e.j); put(e);
+    }
+  }
+  F.runs.forEach(r => r.open.sort((p, q) => p.s0 - q.s0));
+}
+const openingsFor = r => r.open || [];
 
 /* The entrance bay: a 3.2 m wide stone-clad strip around the main door, carried up every floor whose
    front wall stands on the same line. Drawn by the 3D view and counted by estimate.js. */
@@ -202,6 +290,11 @@ const ROOM_KINDS = [
   ['other', /ڕاڕەو|کۆگا|پەیژە|قادرمە|گەراج|ممر|مخزن|درج|سلم|كراج|corridor|storage|stair|garage/i],     // no air conditioner here
 ];
 const roomKind = name => { const s = (name || '').replace(/[\u064B-\u0652]/g, ''); const k = ROOM_KINDS.find(([, re]) => re.test(s)); return k ? k[0] : ''; };
+/* What a room is used for (finer than roomKind): decides where doors go and what furniture the 3D view shows. */
+const USES = [['kitchen', r => roomKind(r) === 'kitchen'], ['wc', /تەوالێت|تەوالیت|سەرئاو|توالیت|تواليت|مرحاض|\bwc\b|toilet/i], ['bath', r => roomKind(r) === 'bath'],
+  ['stair', /پەیژە|قادرمە|پلیکان|stair|درج|سلم/i], ['corr', /ڕاڕەو|ممر|corridor|hallway/i], ['store', /کۆگا|مخزن|storage|store/i], ['garage', /گەراج|كراج|garage/i],
+  ['kids', /منداڵ|أطفال|اطفال|kid|child/i], ['bed', /نووستن|نوم|bed/i], ['guest', /میوان|ضيوف|guest/i], ['office', /ژووری کار|مكتب|office|study/i], ['living', /هۆڵ|دانیشتن|صالة|living|\bhall\b/i]];
+const roomUse = name => { const s = (name || '').replace(/[\u064B-\u0652]/g, ''), u = USES.find(([, q]) => typeof q === 'function' ? q(s) : q.test(s)); return u ? u[0] : ''; };
 /* rooms with their real area and perimeter: touching rectangles with the same name are one room */
 function realRooms(rs){
   const groups = [];
@@ -219,19 +312,31 @@ function realRooms(rs){
 const STAIR_NAME = /پەیژە|قادرمە|پلیکان|stair|درج|سلم/i;
 // where people put a stair: corridor or store first, then the hall, any other room, and a kitchen or bathroom only if nothing else fits
 const stairRank = r => { const k = roomKind(r.name); return k === 'other' ? 0 : k === 'bath' ? 4 : k === 'kitchen' ? 3 : /هۆڵ|دانیشتن|صالة|living|\bhall\b/i.test(r.name || '') ? 1 : 2; };
-function stairSpotOf(Fs){
-  const N = Fs.length; if (N < 2) return null;
+/* possible places, best first: {x0, x1, y0, y1, alongZ, entry}; entry 0 = you step on at the low end (x0 / y0), 1 = at the high end */
+const stairSpotOf = (Fs, roof) => stairSpots(Fs, roof)[0] || null;
+function stairSpots(Fs, roof){
+  const N = Fs.length, out = []; if (N < 2 && !roof) return out;
   const fits = s => { for (let f = 0; f < N; f++) for (let x = s.x0; x < s.x1; x++) for (let y = s.y0; y < s.y1; y++) if (!Fs[f].cellSet.has(x + ',' + y)) return false; return true; };
+  // of the two ends of a stair room, step on where the better neighbour room is
+  const nb = (x, y) => { const q = Fs[0].rooms.find(q => x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h); return q ? stairRank(q) : 9; };
   for (const r of Fs[0].rooms.filter(r => STAIR_NAME.test(r.name || ''))){
     if (Math.min(r.w, r.h) < 4 || Math.max(r.w, r.h) < 5) continue;          // at least 2 × 2.5 m
-    const s = {x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + r.h, alongZ: r.h >= r.w, named: true};
-    if (fits(s)) return s;
+    const s = {x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + r.h, alongZ: r.h >= r.w, named: true}, cx = r.x + (r.w >> 1), cy = r.y + (r.h >> 1);
+    s.entry = s.alongZ ? +(nb(cx, r.y + r.h) < nb(cx, r.y - 1)) : +(nb(r.x + r.w, cy) < nb(r.x - 1, cy));
+    if (fits(s)) return [s];
   }
+  // otherwise 3.5 m long and 2 or 2.5 m wide, in a corner of the room, stepping on from the room's free end
   const cands = Fs[0].rooms.filter(r => Math.min(r.w, r.h) >= 5 && Math.max(r.w, r.h) >= 6).sort((a, b) => stairRank(a) - stairRank(b) || a.w * a.h - b.w * b.h);
   for (const r of cands){
-    const alongZ = r.h >= 6 && r.w >= 5, sx = alongZ ? 5 : 6, sz = alongZ ? 6 : 5;
-    const s = {x0: r.x + r.w - sx, x1: r.x + r.w, y0: r.y, y1: r.y + sz, alongZ};
-    if (fits(s)) return s;
+    const alongZ = r.h >= r.w, wid = Math.min(r.w, r.h) < 7 ? 4 : 5, big = Math.min(r.w, r.h) >= 7;
+    for (const az of big ? [alongZ, !alongZ] : [alongZ]){
+      const room = az ? r.h : r.w, len = Math.min(7, room), tight = room - len < 2;       // tight: no free floor in front of the first step
+      for (const far of [0, 1]) for (const side of [1, 0]){                             // against either end, on either side
+        const s = az ? {x0: side ? r.x + r.w - wid : r.x, y0: far ? r.y + r.h - len : r.y} : {x0: far ? r.x : r.x + r.w - len, y0: side ? r.y : r.y + r.h - wid};
+        Object.assign(s, {x1: s.x0 + (az ? wid : len), y1: s.y0 + (az ? len : wid), alongZ: az, entry: az ? 1 - far : far, tight});
+        if (fits(s)) out.push(s);
+      }
+    }
   }
-  return null;
+  return out;
 }

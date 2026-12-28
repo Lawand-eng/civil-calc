@@ -11,8 +11,9 @@ Kurdish (Sorani), English and Arabic.
 | `site/index.html` | Page markup. Text is tagged with `data-i18n` keys. |
 | `site/css/style.css` | All styling (right-to-left and left-to-right). |
 | `site/js/i18n.js` | Translations (ckb / en / ar) and `t()`. |
-| `site/js/geometry.js` | Rooms → walls, slabs, structural grid, windows/doors. Pure, no page access. |
+| `site/js/geometry.js` | Rooms → walls, slabs, structural grid, windows/doors, stair, land, parking. Pure, no page access. |
 | `site/js/estimate.js` | Quantities and cost. **All engineering rules of thumb are here** (`RULES`, `WASTE`, `DIST`, `QUALITY`, kg/m³ per element), plus the split of the cost by building phase. Pure. |
+| `site/js/drawing.js` | Printable floor plans (axes, dimensions, doors, stair) as SVG. Pure. |
 | `site/js/app.js` | The page: inputs, plan editor, projects, undo, share link, results. |
 | `site/js/viewer3d.js` | The 3D view (three.js, loaded from a CDN). |
 | `site/sw.js`, `site/manifest.webmanifest`, `site/icons/` | Works offline after the first visit and can be installed as an app. |

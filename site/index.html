@@ -148,7 +148,22 @@
         <button class="btn auto" type="button" id="autoBtn" data-i18n="ad_btn" hidden></button>
         <p class="hint" id="autoHint" data-i18n="ad_hint" hidden></p>
         <button class="btn alt" type="button" id="planBig" style="width:100%;margin-bottom:8px" data-i18n="plan_big"></button>
+        <div class="opbar">
+          <button type="button" class="btn alt" id="opMode" data-i18n="op_mode"></button>
+          <span id="opTools" hidden>
+            <button type="button" class="btn alt" id="opDoor" data-i18n="op_door"></button>
+            <button type="button" class="btn alt" id="opWin" data-i18n="op_win"></button>
+            <button type="button" class="btn alt" id="opAuto" data-i18n="op_auto"></button>
+          </span>
+        </div>
+        <p class="hint" id="opHint" data-i18n="op_hint" hidden></p>
         <svg id="plan" viewBox="0 0 620 420"></svg>
+        <div class="opbar" style="margin-top:8px" id="opSel" hidden>
+          <b id="opName"></b>
+          <label><span data-i18n="op_w"></span><input id="opW" type="number" step="0.1" min="0.5" max="4"></label>
+          <button type="button" class="btn alt" id="opFlip" data-i18n="op_flip"></button>
+          <button type="button" class="btn warn" id="opDel" data-i18n="del"></button>
+        </div>
         <p class="hint" data-i18n="plan_hint2"></p>
         <div class="row" style="margin-top:8px">
           <label style="flex:1"><span data-i18n="add_w"></span><input id="addW" type="number" value="4" step="0.5"></label>
@@ -182,10 +197,23 @@
         <label><span data-i18n="sewer"></span>
           <select id="sewer"><option value="septic" data-i18n="sw_septic"></option><option value="net" data-i18n="sw_net"></option><option value="none" data-i18n="sw_none"></option></select>
         </label>
+        <label><span data-i18n="look"></span>
+          <select id="look"><option value="modern" data-i18n="look_modern"></option><option value="classic" data-i18n="look_classic"></option><option value="simple" data-i18n="look_simple"></option></select>
+        </label>
         <label><span data-i18n="quality"></span>
           <select id="quality"><option value="eco" data-i18n="q_eco"></option><option value="mid" selected data-i18n="q_mid"></option><option value="good" data-i18n="q_good"></option></select>
         </label>
       </div>
+      <p class="hint"><label style="display:inline"><input id="lotOn" type="checkbox"><span data-i18n="lot_cb"></span></label></p>
+      <div class="grid2" id="lotBox" hidden>
+        <label><span data-i18n="lot_w"></span><input id="lotW" type="number" value="20" min="3" step="0.5"></label>
+        <label><span data-i18n="lot_d"></span><input id="lotD" type="number" value="20" min="3" step="0.5"></label>
+        <label><span data-i18n="lot_f"></span><input id="lotF" type="number" value="5.5" min="0" step="0.5"></label>
+        <label><span data-i18n="lot_l"></span><input id="lotL" type="number" value="3" min="0" step="0.5"></label>
+        <p class="hint" id="lotInfo" style="grid-column:1/-1"></p>
+      </div>
+      <p class="hint"><label style="display:inline"><input id="garage" type="checkbox" checked><span data-i18n="garage_cb"></span></label></p>
+      <p class="hint"><label style="display:inline"><input id="roofStair" type="checkbox" checked><span data-i18n="roof_cb"></span></label></p>
       <p class="hint"><label style="display:inline"><input id="labOn" type="checkbox" checked><span data-i18n="lab_cb"></span></label></p>
       <p class="hint"><label style="display:inline"><input id="yard" type="checkbox" checked><span data-i18n="yard_cb"></span></label></p>
       <div class="grid2">
@@ -255,6 +283,7 @@
           <label><span data-i18n="p_septic"></span><input id="p_septic" type="number" value="2500000"></label>
           <label><span data-i18n="p_sewer"></span><input id="p_sewer" type="number" value="500000"></label>
           <label><span data-i18n="p_gate"></span><input id="p_gate" type="number" value="900000"></label>
+          <label><span data-i18n="p_carport"></span><input id="p_carport" type="number" value="65000"></label>
         </div>
         <h3 class="psub" data-i18n="grp_lab"></h3>
         <div class="grid2">
@@ -287,6 +316,8 @@
             <button type="button" id="vPalBtn" data-i18n="v_pal" data-i18n-title="v_pal_t"></button>
             <button type="button" id="vRot" data-i18n="v_rot" data-i18n-title="v_rot_t"></button>
             <button type="button" id="vCut" data-i18n="v_cut" data-i18n-title="v_cut_t"></button>
+            <button type="button" id="vWalk" data-i18n="v_walk" data-i18n-title="v_walk_t"></button>
+            <button type="button" id="vNight" data-i18n="v_night" data-i18n-title="v_night_t"></button>
             <label><span data-i18n="v_floor"></span> <select id="vFloors"></select></label>
             <button type="button" id="vReset" data-i18n-title="v_reset">⌖</button>
             <button type="button" id="vShot" data-i18n-title="v_shot">📷</button>
@@ -294,8 +325,13 @@
           </div>
         </div>
         <div class="glass palette" id="vPal" hidden>
+          <div class="pl" data-i18n="look"></div><div class="sw looks" id="swLook"></div>
           <div class="pl" data-i18n="pal_facade"></div><div class="sw" id="swFacade"></div>
           <div class="pl" data-i18n="pal_frame"></div><div class="sw" id="swFrame"></div>
+        </div>
+        <div class="vpad" id="vPad" hidden dir="ltr">
+          <button type="button" data-k="ArrowLeft" aria-label="left">⟲</button><button type="button" data-k="ArrowUp" aria-label="forward">▲</button><button type="button" data-k="ArrowRight" aria-label="right">⟳</button>
+          <button type="button" data-k="KeyA" aria-label="step left">◀</button><button type="button" data-k="ArrowDown" aria-label="back">▼</button><button type="button" data-k="KeyD" aria-label="step right">▶</button>
         </div>
         <div class="vhint" data-i18n="v_hint"></div>
         <div class="vbar bottom">
@@ -317,6 +353,7 @@
 <script src="js/geometry.js"></script>
 <script src="js/autoplan.js"></script>
 <script src="js/estimate.js"></script>
+<script src="js/drawing.js"></script>
 <script src="js/app.js"></script>
 <script src="js/viewer3d.js"></script>
 <script>

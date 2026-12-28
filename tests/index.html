@@ -19,6 +19,7 @@
 <script src="../site/js/i18n.js"></script>
 <script src="../site/js/geometry.js"></script>
 <script src="../site/js/estimate.js"></script>
+<script src="../site/js/drawing.js"></script>
 <script src="../site/js/autoplan.js"></script>
 <script>
 const results = [];
@@ -31,11 +32,11 @@ function near(a, b, tol, msg){ if (Math.abs(a - b) > tol) throw new Error(`${msg
 const room = (xm, ym, wm, hm, name = '') => ({x: xm / U, y: ym / U, w: wm / U, h: hm / U, name});
 const PRICES = {concrete: 110000, steel: 1050000, block: 450, gyp: 3500, cement: 8000, sand: 20000, gravel: 25000, tile: 15000, paint: 5000,
   hordi: 650, dig: 6000, wp: 9000, clad: 35000, win: 120000, door: 175000, mdoor: 650000, rail: 110000, elec: 22000, plumb: 28000, tank: 160000, labor: 0,
-  block2: 400, wtile: 14000, stair: 35000, insR: 9000, insW: 12000, srail: 70000, san: 900000, kit: 250000, ac: 750000, permit: 5000, septic: 2500000, sewer: 500000, gate: 900000,
+  block2: 400, wtile: 14000, stair: 35000, insR: 9000, insW: 12000, srail: 70000, san: 900000, kit: 250000, ac: 750000, permit: 5000, septic: 2500000, sewer: 500000, gate: 900000, carport: 65000,
   lab_frame: 90000, lab_block: 7000, lab_gyp: 4500, lab_render: 8000, lab_tile: 9000, lab_paint: 2500};
 const OPTS = {N: 2, H: 3.2, hordi: true, T: .25, b: .25, d: .5, a: .3, ftype: 'isolated', soil: 15, dig: 1.5, raftT: .5, stripW: .9, stripD: .5,
   blockM2: 12.5, gypKg: 11, gypBag: 25, ready: true, yard: true, stone: false, insul: 'roof', sewer: 'septic', labOn: true, quality: 'mid', P: PRICES};
-const run = (plans, o = {}) => { const opt = {...OPTS, ...o, N: plans.length}; const B = buildingOf(plans, 5); return {B, e: estimate(B, opt)}; };
+const run = (plans, o = {}) => { const opt = {...OPTS, ...o, N: plans.length}; const B = buildingOf(plans, 5, opt.b2 || {}); return {B, e: estimate(B, opt)}; };
 const tpl = k => TEMPLATES[k];
 
 /* ---------- geometry ---------- */
@@ -196,6 +197,54 @@ test('warnings: tall building, upper floor past the ground floor, overlapping fo
   ok(run(Array(8).fill(tpl(150)), {soil: 10}).e.warnings.includes('footings'));
 });
 
+/* ---------- doors & windows by room, land, parking, roof stair, drawings ---------- */
+const named = k => tpl(k).map(r => ({...r, name: I18N.en[r.name]}));
+const doorsOf = F => F.runs.flatMap(r => openingsFor(r).map(o => ({r, o})));
+test('every room of every template can be reached, and never through a bathroom', () => {
+  for (const k of [100, 150, 200, 250]) for (const f of [0, 1]){
+    const F = buildingOf([named(k), named(k)], 5).floors[f], links = doorsOf(F).filter(q => q.o.type === 'gap').map(({r, o}) => { const c = r.a + (o.s0 + o.s1) / 2 / U; return F.rooms.filter(q => r.o === 'h' ? c > q.x && c < q.x + q.w && (q.y === r.fixed || q.y + q.h === r.fixed) : c > q.y && c < q.y + q.h && (q.x === r.fixed || q.x + q.w === r.fixed)); });
+    ok(links.length === F.rooms.length - 1 && links.every(l => l.length === 2), `${k}: ${links.length} doors for ${F.rooms.length} rooms`);
+    F.rooms.filter(q => ['bath', 'wc'].includes(roomUse(q.name))).forEach(q => ok(links.filter(l => l.includes(q)).length === 1, k + ' ' + q.name));
+  }
+});
+test('no inner door opens onto the stair', () => {
+  for (const k of [100, 150, 200, 250]){ const B = buildingOf([named(k), named(k)], 5), s = B.stair;
+    doorsOf(B.floors[0]).filter(q => q.o.type === 'gap').forEach(({r, o}) => { const c = r.a + (o.s0 + o.s1) / 2 / U, [x, y] = r.o === 'h' ? [c, r.fixed] : [r.fixed, c]; ok(!(x > s.x0 - .1 && x < s.x1 + .1 && y > s.y0 - .1 && y < s.y1 + .1), `${k}: door at ${x},${y}`); }); }
+});
+test('bathroom windows are small and high; windows never cross an inner wall', () => {
+  const F = buildingOf([named(200)], 5).floors[0];
+  F.runs.filter(r => r.ext).forEach(r => openingsFor(r).forEach(o => { const at = s => F.rooms.find(q => { const u = r.a + s / U, i = r.out > 0 ? r.fixed - 1 : r.fixed; return r.o === 'h' ? u >= q.x && u < q.x + q.w && i >= q.y && i < q.y + q.h : u >= q.y && u < q.y + q.h && i >= q.x && i < q.x + q.w; });
+    const a = at(o.s0 + .01); ok(a === at(o.s1 - .01), 'crosses a wall'); if (roomUse(a.name) === 'bath') ok(o.s1 - o.s0 <= .61 && o.y0 >= 1.5, a.name); }));
+});
+test('a door moved by hand stays where it was put', () => {
+  const B0 = buildingOf([named(150)], 5), r = B0.floors[0].runs.find(q => !q.ext && openingsFor(q).length), mine = [{s0: .5, s1: 1.4, y0: 0, y1: 2.1, type: 'gap', side: 1}];
+  const B = buildingOf([named(150)], 5, {ops: [{[runKey(r)]: mine}]}); ok(JSON.stringify(openingsFor(B.floors[0].runs.find(q => runKey(q) === runKey(r)))) === JSON.stringify(mine));
+});
+test('land: standard yard, own land, house against the neighbour, house that does not fit', () => {
+  const y = lot => buildingOf([quickRooms(15, 10)], 5, {lot, garage: true}), a = y(null);
+  near(yardWallLen(a.lot, a.union.bbox), 2 * (22 + 19) - 3.2, 1e-9);
+  const b = y({w: 18, d: 20, front: 6, left: 0}); near(b.lot.gap.r, 3, 1e-9); near(b.lot.gap.b, 4, 1e-9); near(yardWallLen(b.lot, b.union.bbox), 2 * 38 - 3.2 - 10, 1e-9);
+  ok(!b.floors[0].runs.some(r => r.ext && r.o === 'v' && r.out < 0 && openingsFor(r).length), 'window towards the neighbour');
+  const c = y({w: 12, d: 20, front: 6, left: 0}); ok(!c.lot.fits); ok(run([quickRooms(15, 10)], {b2: {lot: {w: 12, d: 20, front: 6, left: 0}}}).e.warnings.includes('lot'));
+});
+test('parking stays inside the land and off the house, or is refused', () => {
+  const B = buildingOf([quickRooms(15, 10)], 5, {garage: true}), p = B.park; ok(p && p.x0 >= B.lot.x0 && p.z1 <= B.lot.z1 && p.z0 >= B.lot.z0);
+  const n = {lot: {w: 15, d: 12, front: 2, left: 0}, garage: true}; ok(!buildingOf([quickRooms(15, 10)], 5, n).park); ok(run([quickRooms(15, 10)], {b2: n, garage: true}).e.warnings.includes('park'));
+});
+test('stair to the roof adds a flight and a stair house, also on one floor', () => {
+  const a = run([named(150)]).e, b = run([named(150)], {b2: {roof: true}}).e, v = (e, k) => (e.rows.find(r => r.k === k) || {vol: 0}).vol;
+  ok(v(a, 'stair') === 0 && v(b, 'stair') > 2 && v(b, 'pent') > .5 && b.total > a.total); near(b.phases.reduce((s, p) => s + p.c, 0), b.total, 1);
+});
+test('style changes the cost: simple < modern < classic stone', () => {
+  const [s, m, c] = ['simple', 'modern', 'classic'].map(look => run([named(150), named(150)], {look}).e.total); ok(s < m && m < c, `${s} ${m} ${c}`);
+});
+test('drawings: valid picture with every room and every axis', () => {
+  const {B, e} = run([named(200), named(200)], {b2: {roof: true}});
+  const s = planSVG(B, 1, {title: 'A <b> & "c"', floor: '2', colSide: e.colSide, note: 'n', m2: 'm²', label: r => r.name}), d = new DOMParser().parseFromString(s, 'image/svg+xml');
+  ok(!d.querySelector('parsererror'), 'not valid XML'); ok(!/NaN|undefined/.test(s), 'bad number'); named(200).forEach(r => ok(s.includes(r.name.replace("'", "'")), r.name));
+  ok(d.querySelectorAll('circle').length === new Set(B.colPts.map(p => p[0])).size + new Set(B.colPts.map(p => p[1])).size + 1);
+});
+
 /* ---------- stairs ---------- */
 test('a room named "پەیژە" becomes the stair', () => {
   const rs = [room(0, 0, 6, 6, 'هۆڵ'), room(6, 0, 2.5, 3, 'پەیژە'), room(6, 3, 2.5, 3, 'حەمام')];
@@ -276,7 +325,7 @@ test('every Kurdish text has an English and an Arabic version', () => {
   ok(!miss.length, 'missing ' + miss.join(', '));
 });
 test('every text the results use exists', () => {
-  const {e} = run([tpl(150), tpl(150)], {stone: true, insul: 'all', P: {...PRICES, labor: 1}});
+  const {e} = run([tpl(150), tpl(150)], {stone: true, insul: 'all', b2: {roof: true, garage: true}, P: {...PRICES, labor: 1}});
   const keys = [...e.groups.flatMap(g => ['grp_' + g.k, ...g.list.flatMap(m => ['m_' + m.k, 'un_' + m.u])]),
                 ...e.rows.map(r => r.k === 'found' ? 'e_found_iso' : 'e_' + r.k), ...e.timeline.rows.map(r => 'tl_' + r.k), ...e.phases.map(p => 'ph_' + p.k), 'm_sewer'];
   const miss = keys.filter(k => !(k in I18N.ckb));

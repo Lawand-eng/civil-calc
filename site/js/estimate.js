@@ -5,13 +5,14 @@ const KGM = {8: .395, 10: .617, 12: .888, 16: 1.578};       // kg per metre of b
 const DIST = {      // how each element's steel splits by bar size
   found: {16: .6, 12: .4}, tie: {16: .7, 8: .3}, neck: {16: .75, 8: .25}, ground: {8: 1}, col: {16: .75, 8: .25},
   beam: {16: .6, 12: .2, 8: .2}, slab: {12: .85, 10: .15}, hordi: {12: .65, 8: .35}, stair: {12: .7, 10: .3}, balc: {12: .7, 10: .3}, yard: {12: .6, 8: .4},
-  lintel: {12: .7, 8: .3}
+  lintel: {12: .7, 8: .3}, pent: {12: .6, 8: .4}
 };
 const WASTE = {conc: 1.03, steel: 1.07, block: 1.05, hordi: 1.04, gyp: 1.12, cement: 1.05, sand: 1.1, tile: 1.1, paint: 1.1};
 const RULES = {
   loadHordi: 1.15, loadSolid: 1.3,   // t/m² per suspended slab incl. finishes, walls and live load
   hordiBlocksM2: 8.5,                // hollow blocks per m² of slab (85 % of the slab; the rest is solid band at beams)
   stairM3: 2.5,                      // per flight at a 3.2 m floor height; grows with the height
+  pentH: 2.4,                        // stair house on the roof: wall height
   bathTileH: 2.6, kitTileH: 1.6,     // tiled wall height: bathrooms almost to the ceiling, kitchen along the cabinets
   kitShare: .45, kitMax: 9,          // kitchen cabinets: share of the room's perimeter, and the longest run (m)
   bathPerM2: 75, bathA: 5, bathP: 9, kitA: 14, kitP: 15,   // when no room is named: one 5 m² bathroom per 75 m² of floor, one 14 m² kitchen
@@ -46,11 +47,10 @@ function wetRooms(Fs){
 }
 
 /* o: {N, H, hordi, T, b, d, a, ftype, soil, dig, raftT, stripW, stripD, blockM2, gypKg, gypBag, ready, yard, stone,
-   insul: 'none'|'roof'|'all', sewer: 'septic'|'net'|'none', labOn, quality: 'eco'|'mid'|'good', P:{prices for medium quality}} */
+   insul: 'none'|'roof'|'all', sewer: 'septic'|'net'|'none', labOn, look: 'modern'|'classic'|'simple', yard, quality: 'eco'|'mid'|'good', P:{prices for medium quality}} */
 function estimate(B, o){
   const Fs = B.floors, F0 = Fs[0], N = o.N, H = o.H, T = o.T, b = o.b, a = o.a;
   const d = Math.max(o.d, T), Nc = B.colPts.length, P = o.P;
-  const W = (B.union.bbox.maxX - B.union.bbox.minX) * U, D = (B.union.bbox.maxY - B.union.bbox.minY) * U;
   const sum = fn => Fs.reduce((s, F, i) => s + fn(F, i), 0);
   const builtArea = sum(F => F.A), clearH = H - d;
 
@@ -61,8 +61,13 @@ function estimate(B, o){
     lintelV += (op.s1 - op.s0 + .4) * .2 * (r.ext ? .2 : .15);        // 20 cm bearing on each side
     if (op.type === 'win' || op.type === 'bdoor'){ winA += ar; winN++; opExt += ar; if (op.type === 'bdoor') balc++; }
     else if (op.type === 'door'){ mainDoor++; opExt += ar; }
-    else { intDoor++; opInt += ar; }
+    else { if (op.type === 'gap') intDoor++; opInt += ar; }
   })));
+
+  /* ---- stairs: flights between floors, and one more to the roof with its stair house ---- */
+  const flights = N - 1 + (B.roofStair ? 1 : 0), ps = B.roofStair ? B.stair : null;
+  const pentA = ps ? (ps.x1 - ps.x0) * (ps.y1 - ps.y0) * U * U : 0, pentWall = ps ? 2 * (ps.x1 - ps.x0 + ps.y1 - ps.y0) * U * RULES.pentH - .9 * 2.1 : 0;
+  if (ps) intDoor++;
 
   /* ---- foundations ---- */
   const E = [];        // [key, count-for-label, m³, kg steel per m³]
@@ -108,11 +113,12 @@ function estimate(B, o){
   E.push(['beam', 0, sum(F => F.beamLen) * b * (d - T), 140]);
   if (o.hordi) E.push(['hordi', 0, slabA * Math.max(.06, T - .154), 110]);
   else E.push(['slab', 0, slabA * T, 100]);
-  if (N > 1) E.push(['stair', 0, (N - 1) * RULES.stairM3 * H / 3.2, 110]);
+  if (flights) E.push(['stair', 0, flights * RULES.stairM3 * H / 3.2, 110]);
+  if (ps) E.push(['pent', 0, pentA * .15 + 4 * .25 * .25 * RULES.pentH, 120]);
   if (balc) E.push(['balc', 0, balc * RULES.balconyW * RULES.balconyD * .18, 110]);
   E.push(['lintel', 0, lintelV, 90]);
   E.push(['screed', 0, roofA * .08, 0]);
-  const yardLen = o.yard ? 2 * (W + 7 + D + 9) - 3.2 : 0;
+  const yardLen = o.yard ? yardWallLen(B.lot, B.union.bbox) : 0;
   if (o.yard) E.push(['yard', 0, yardLen * .6 * .4, 50]);
 
   let conc = 0, steel = 0; const bars = {8: 0, 10: 0, 12: 0, 16: 0};
@@ -125,14 +131,14 @@ function estimate(B, o){
   /* ---- walls & finishes (real opening areas) ---- */
   const extWall = Math.max(0, sum(F => F.Pext) * clearH - opExt), intWall = Math.max(0, sum(F => F.Pint) * clearH - opInt);
   const yardWall = yardLen * 1.8;
-  const outerArea = extWall + parapetLen * .95, blockArea = outerArea + intWall + yardWall;
+  const outerArea = extWall + parapetLen * .95 + pentWall, blockArea = outerArea + intWall + yardWall;
   const blocks20 = (outerArea + yardWall) * o.blockM2 * WASTE.block, blocks15 = intWall * o.blockM2 * WASTE.block, blocks = blocks20 + blocks15;
   const hordiBlocks = o.hordi ? slabA * .85 * RULES.hordiBlocksM2 * WASTE.hordi : 0;
-  const facadeArea = Math.max(0, sum(F => F.Pext) * H + parapetLen * 1.4 - opExt);
+  const facadeArea = Math.max(0, sum(F => F.Pext) * H + parapetLen * 1.4 - opExt) + pentWall;
 
   // stone: the whole facade, or only the bay around the entrance
-  const bayArea = entranceBay(Fs, B.colPts).reduce((s, q) => s + (q.s1 - q.s0) * H - q.holes.reduce((t, o) => t + (o.s1 - o.s0) * (o.y1 - o.y0), 0), 0);
-  const cladArea = o.stone ? facadeArea : bayArea;
+  const bayArea = o.look === 'classic' || o.look === 'simple' ? 0 : entranceBay(Fs, B.colPts).reduce((s, q) => s + (q.s1 - q.s0) * H - q.holes.reduce((t, o) => t + (o.s1 - o.s0) * (o.y1 - o.y0), 0), 0);
+  const cladArea = o.stone || o.look === 'classic' ? facadeArea : bayArea;
 
   /* ---- bathrooms & kitchen ---- */
   const wet = wetRooms(Fs), doorA = .9 * 2.1;
@@ -141,11 +147,11 @@ function estimate(B, o){
   const wpWet = wet.baths.reduce((s, r) => s + r.A + r.P * .3, 0);
 
   /* ---- stairs: treads + risers of a 1.2 m wide flight, and its landing ---- */
-  const steps = Math.ceil(H / .17), stairTile = (N - 1) * (steps * (.3 + .17) * 1.2 + 1.2 * 2.5), stairRail = (N - 1) * steps * Math.hypot(.3, .17);
+  const steps = Math.ceil(H / .17), stairTile = flights * (steps * (.3 + .17) * 1.2 + 1.2 * 2.5), stairRail = flights * steps * Math.hypot(.3, .17);
 
-  const gypArea = Math.max(0, sum(F => F.Pext + 2 * F.Pint) * (H - T) - opExt - 2 * opInt + builtArea - wallTile);
+  const gypArea = Math.max(0, sum(F => F.Pext + 2 * F.Pint) * (H - T) - opExt - 2 * opInt + builtArea - wallTile) + pentWall + pentA;
   const gypBags = gypArea * o.gypKg * WASTE.gyp / Math.max(1, o.gypBag);
-  const yardPave = o.yard ? Math.max(0, (W + 7) * (D + 9) - F0.A) : 0;
+  const yardPave = o.yard ? Math.max(0, (B.lot.x1 - B.lot.x0) * (B.lot.z1 - B.lot.z0) - F0.A) : 0;
 
   /* ---- what each phase needs (used to split a material's cost between the phases) ---- */
   const FOUND = new Set(['found', 'blind', 'tie', 'neck', 'ground']);
@@ -180,18 +186,19 @@ function estimate(B, o){
       insul !== 'none' && ['insR', roofA, 'm2', P.insR, 'walls'], insul === 'all' && ['insW', facadeArea, 'm2', P.insW, 'walls'],
       ['gyp', gypBags, 'bag', P.gyp, 'finish'], cladArea > 0 && ['clad', cladArea, 'm2', P.clad, 'finish'],
       ['tile', builtArea * WASTE.tile, 'm2', P.tile, 'finish'], ['wtile', wallTile * WASTE.tile, 'm2', P.wtile, 'finish'],
-      N > 1 && ['stairtile', stairTile * WASTE.tile, 'm2', P.stair, 'finish'],
+      flights > 0 && ['stairtile', stairTile * WASTE.tile, 'm2', P.stair, 'finish'],
       ['paint', gypArea * .25 * WASTE.paint, 'L', P.paint, 'finish'],
     ]],
     ['serv', [
       ['win', winA, 'm2', P.win, 'finish'], ['door', intDoor, 'pcs', P.door, 'finish'], ['mdoor', mainDoor, 'pcs', P.mdoor, 'finish'],
-      balc && ['rail', balc * (RULES.balconyW + 2 * RULES.balconyD), 'm', P.rail, 'finish'], N > 1 && ['srail', stairRail, 'm', P.srail, 'finish'],
+      balc && ['rail', balc * (RULES.balconyW + 2 * RULES.balconyD), 'm', P.rail, 'finish'], flights > 0 && ['srail', stairRail, 'm', P.srail, 'finish'],
       ['elec', builtArea, 'm2', P.elec, {walls: 1, finish: 1}], ['plumb', builtArea, 'm2', P.plumb, {walls: 1, finish: 1}], ['tank', 2, 'pcs', P.tank, 'finish'],
       ['san', wet.baths.length, 'set', P.san, 'finish'], ['kit', kitLen, 'm', P.kit, 'finish'], ['ac', wet.ac, 'pcs', P.ac, 'finish'],
     ]],
     ['out', [
       ['permit', builtArea, 'm2', P.permit, 'found'],
       o.sewer === 'septic' && ['septic', 1, 'pcs', P.septic, 'out'], o.sewer === 'net' && ['sewer', 1, 'pcs', P.sewer, 'out'],
+      B.park && ['carport', (B.park.x1 - B.park.x0) * (B.park.z1 - B.park.z0), 'm2', P.carport, 'out'],
       o.yard && ['gate', 1, 'pcs', P.gate, 'out'], o.yard && ['yardtile', yardPave * WASTE.tile, 'm2', P.tile, 'out'],
     ]],
     ['lab', [
@@ -218,6 +225,8 @@ function estimate(B, o){
   const phases = PHASES.map(k => ({k, c: pay[k]})).filter(p => p.c > 0);
 
   const warnings = [];
+  if (!B.lot.fits) warnings.push('lot');
+  if (o.garage && !B.park) warnings.push('park');
   if (N >= RULES.tallFrom) warnings.push('tall');
   if (Fs.some(F => F.cells.some(c => !F0.cellSet.has(c.join(','))))) warnings.push('overhang');
   if (footings.some((q, i) => footings.some((r, j) => j > i
