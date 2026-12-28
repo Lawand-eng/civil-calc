@@ -127,6 +127,12 @@ textarea:focus{outline:2px solid var(--accent);border-color:transparent}
 .stat.money .v{font-size:1.6rem}
 tr.grp td{background:var(--bg2);font-weight:700;color:var(--ink);font-size:.86rem}
 tr.grp td.n{color:var(--accent)}
+.qrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qrow button{border:1px solid var(--line);background:var(--bg2);color:var(--muted);border-radius:12px;padding:10px 8px;font:inherit;cursor:pointer;display:grid;gap:2px;text-align:center;min-width:0}
+.qrow button b{color:var(--ink);font-size:1.02rem;overflow-wrap:anywhere}
+.qrow button:hover{border-color:var(--accent)}
+.qrow button.on{border-color:var(--accent);background:rgba(242,140,40,.14);color:#ffc58f}
+.psub{font-size:.88rem;margin:14px 0 6px}
 .geo{display:flex;gap:18px;flex-wrap:wrap;font-size:.88rem;color:var(--muted)}
 .geo b{color:var(--ink)}
 table{width:100%;border-collapse:collapse;font-size:.9rem}
@@ -184,6 +190,7 @@ body{overflow-x:hidden}
   .card{padding:14px;border-radius:14px}
   .gantt .gr{grid-template-columns:1fr 64px;row-gap:4px} .gantt .gr span{grid-column:1/-1}
   .geo{gap:10px;font-size:.8rem}
+  .rpanel[data-p=pay] .bar{display:none} .rpanel[data-p=pay] td,.rpanel[data-p=pay] th{padding:9px 4px}
 }
 
 @media print{
@@ -194,6 +201,6 @@ body{overflow-x:hidden}
   .print-only{display:block;margin-bottom:14px}
   #printHead h1{margin:0;font-size:1.5rem} #printHead p{margin:2px 0 10px;color:#555}
   #printHead img{width:100%;border-radius:10px;border:1px solid #ccc}
-  .gantt .track{background:#eee} .note{color:#333;background:#fff8ec}
+  .gantt .track{background:#eee} .qrow button{background:#fff;border-color:#ccc;color:#333} .qrow button b{color:#000} .qrow button.on{border:2px solid #000} .note{color:#333;background:#fff8ec}
   .rpanel{display:block!important} .modal{display:none!important}
 }

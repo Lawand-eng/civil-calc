@@ -191,6 +191,7 @@ const fR = (lo, hi) => {
   }
   return hi >= 1e6 ? `${f(lo / 1e6, hi < 1e8 ? 1 : 0)} – ${f(hi / 1e6, hi < 1e8 ? 1 : 0)} ${t('million')}` : `${f(r3(lo))} – ${f(r3(hi))}`;
 };
+const short = x => !isUSD() && x >= 1e6 ? `${f(x / 1e6)} ${t('million')}` : money(x);
 let resTab = 'mat';
 
 function readOptions(){
@@ -201,7 +202,8 @@ function readOptions(){
     N: floorsN(), H: Math.max(2.6, v('H')), hordi, T: hordi ? v('hordiT') : v('slabT'),
     b: v('beamB'), d: v('beamD'), a: v('colA'), ftype: $('foundType').value, soil: +$('soil').value || 15, dig: v('digD'),
     raftT: v('raftT'), stripW: v('stripW'), stripD: v('stripD'), blockM2: v('blockM2'), gypKg: v('gypKg'), gypBag: v('gypBag'),
-    ready: $('readyMix').checked, yard: $('yard').checked, stone: (window.FACADE || 'cream') === 'stone', P,
+    ready: $('readyMix').checked, yard: $('yard').checked, stone: (window.FACADE || 'cream') === 'stone',
+    insul: $('insul').value, sewer: $('sewer').value, labOn: $('labOn').checked, quality: $('quality').value, P,
   };
 }
 
@@ -213,9 +215,11 @@ function calc(){
   if (empty) o.yard = false;
   const e = estimate(B, o);
   if (empty){ e.total = e.lo = e.hi = 0; }
+  const byQuality = ['eco', 'mid', 'good'].map(q => ({q, total: empty ? 0 : q === o.quality ? e.total : estimate(B, {...o, quality: q}).total}));
+  const payMax = Math.max(1, ...e.phases.map(p => p.c)); let paid = 0;
   const ba = Math.max(1, e.builtArea), m2 = t('un_m2');
   const maxC = Math.max(1, ...e.groups.flatMap(g => g.list.map(m => m.c)));
-  const qf = (q, u) => f(q, u === 't' ? 1 : u === 'pcs' ? 0 : q < 10 ? 1 : 0);
+  const qf = (q, u) => f(q, u === 't' ? 1 : u === 'pcs' || u === 'set' ? 0 : q < 10 ? 1 : 0);
   const differs = new Set(e.areas).size > 1;
   const tab = (k) => `<button type="button" class="rtab ${resTab === k ? 'on' : ''}" data-t="${k}">${t('tab_' + k)}</button>`;
   const panel = (k, html) => `<div class="rpanel ${resTab === k ? 'on' : ''}" data-p="${k}">${html}</div>`;
@@ -233,15 +237,20 @@ function calc(){
     </div>
     <div class="stats">
       <div class="stat money" style="--c:#f28c28"><div class="l">${t('s_cost', {c: t(isUSD() ? 'cur_usd' : 'cur_iqd')})} <button type="button" class="swap noprint" data-swap title="${t('cur_swap')}">⇄ ${isUSD() ? 'IQD' : '$'}</button></div><div class="v">${fR(e.lo, e.hi)}</div>
-        <div class="l">${t('s_perm2')}: ${fR(e.lo / ba, e.hi / ba)}</div>${o.P.labor <= 0 ? `<div class="l warnl">${t('s_nolabor')}</div>` : ''}</div>
+        <div class="l">${t('s_perm2')}: ${fR(e.lo / ba, e.hi / ba)}</div>${e.hasLabor ? '' : `<div class="l warnl">${t('s_nolabor')}</div>`}</div>
       <div class="stat" style="--c:#a9b7c6"><div class="l">${t('s_conc')}</div><div class="v">${f(e.conc)} m³</div><div class="l">${t('s_trucks', {n: Math.ceil(e.conc / 9)})}</div></div>
       <div class="stat" style="--c:#e07a5f"><div class="l">${t('s_steel')}</div><div class="v">${f(e.steel / 1000, 1)} t</div><div class="l">${f(e.steel / ba)} ${t('s_kgm2')}</div></div>
       <div class="stat" style="--c:#81b29a"><div class="l">${t('s_blocks')}</div><div class="v">${f(Math.round(e.blocks / 50) * 50)}</div></div>
       <div class="stat" style="--c:#f2cc8f"><div class="l">${t('s_gyp')}</div><div class="v">${f(Math.ceil(e.gypBags / 10) * 10)}</div></div>
     </div>
 
+    <div class="card qcard"><h2>${t('q_title')}</h2>
+      <div class="qrow">${byQuality.map(b => `<button type="button" data-q="${b.q}" class="${b.q === o.quality ? 'on' : ''}" aria-pressed="${b.q === o.quality}"><span>${t('q_' + b.q)}</span><b>${short(b.total)}</b></button>`).join('')}</div>
+      <p class="hint">${t('q_hint')}</p>
+    </div>
+
     ${empty ? '' : e.warnings.map(w => `<div class="note warnbox">${t('w_' + w)}</div>`).join('')}
-    <div class="rtabs noprint">${tab('mat')}${tab('struct')}${tab('time')}</div>
+    <div class="rtabs noprint">${tab('mat')}${tab('pay')}${tab('struct')}${tab('time')}</div>
 
     ${panel('mat', `<div class="card">
       <h2>${t('mat_title')}</h2>
@@ -249,9 +258,18 @@ function calc(){
       ${e.groups.map(g => `<tbody><tr class="grp"><td colspan="4">${t('grp_' + g.k)}</td><td class="n">${money(g.sum)}</td><td class="noprint"></td></tr>
         ${g.list.map(m => `<tr><td>${t('m_' + m.k)}</td><td class="n">${qf(m.q, m.u)}</td><td>${t('un_' + m.u)}</td><td class="n">${unitPrice(m.p)}</td><td class="n">${money(m.c)}</td><td class="noprint"><div class="bar"><i style="width:${m.c / maxC * 100}%"></i></div></td></tr>`).join('')}</tbody>`).join('')}
       <tfoot><tr><td colspan="4">${t('total')}</td><td class="n">${money(e.total)}</td><td></td></tr>
-      <tr><td colspan="4">${t('range')}${o.P.labor <= 0 ? t('range_nolab') : ''}</td><td class="n">${fR(e.lo, e.hi)}</td><td></td></tr></tfoot></table>
+      <tr><td colspan="4">${t('range')}${e.hasLabor ? '' : t('range_nolab')}</td><td class="n">${fR(e.lo, e.hi)}</td><td></td></tr></tfoot></table>
+      <p class="hint">${t('wet_note', {b: e.wet.baths, k: e.wet.kits, a: e.wet.ac})}${e.wet.assumed ? ' ' + t('wet_assumed') : ''}</p>
       <p class="hint">${t('waste_note')}</p>
       <div class="row noprint" style="margin-top:12px"><button class="btn" type="button" onclick="printReport()">${t('pdf_btn')}</button></div>
+    </div>`)}
+
+    ${panel('pay', `<div class="card">
+      <h2>${t('pay_title')}</h2>
+      <table><thead><tr><th>${t('th_phase')}</th><th>${t('th_cost')}</th><th>%</th><th>${t('th_cum')}</th><th class="noprint"></th></tr></thead>
+      <tbody>${empty ? '' : e.phases.map((p, i) => { paid += p.c; return `<tr><td>${i + 1}. ${t('ph_' + p.k)}</td><td class="n">${money(p.c)}</td><td class="n">${f(p.c / e.total * 100)}%</td><td class="n">${money(paid)}</td><td class="noprint"><div class="bar"><i style="width:${p.c / payMax * 100}%"></i></div></td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td>${t('total')}</td><td class="n">${money(e.total)}</td><td></td><td></td><td class="noprint"></td></tr></tfoot></table>
+      <p class="hint">${t('pay_note')}</p>
     </div>`)}
 
     ${panel('struct', `<div class="two">
@@ -289,6 +307,7 @@ function calc(){
 window.addEventListener('stylechange', () => calc());
 $('results').addEventListener('click', ev => {
   if (ev.target.closest('[data-swap]')){ $('cur').value = isUSD() ? 'IQD' : 'USD'; calc(); return; }
+  const q = ev.target.closest('[data-q]'); if (q){ $('quality').value = q.dataset.q; calc(); return; }
   const b = ev.target.closest('.rtab'); if (!b) return;
   resTab = b.dataset.t;
   document.querySelectorAll('.rtab').forEach(x => x.classList.toggle('on', x === b));
@@ -326,6 +345,8 @@ function applySnapshot(d){
   d = Object.assign(clone(DEFAULTS), d || {});
   for (const k in DEFAULTS.vals) if ($(k)) $(k).type === 'checkbox' ? ($(k).checked = DEFAULTS.vals[k]) : ($(k).value = DEFAULTS.vals[k]);
   for (const k in d.vals || {}) if ($(k) && !SKIP.has(k)) $(k).type === 'checkbox' ? ($(k).checked = d.vals[k]) : ($(k).value = d.vals[k]);
+  // projects saved before labour was split by trade: a price typed for all labour stays the only labour cost
+  if (d.vals && !('labOn' in d.vals) && +d.vals.p_labor > 0) $('labOn').checked = false;
   plans = d.plans && d.plans.length ? d.plans : [d.rooms || []];
   if (!plans[0]) plans[0] = [];
   bgImg = d.bgImg || null; setImgUI();

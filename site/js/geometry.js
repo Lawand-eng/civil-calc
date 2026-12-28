@@ -177,6 +177,27 @@ function openingsFor(r, floor, isFront, colPts){
 
 /* Stairs: a room named "پەیژە / stairs / درج" is used as the stair; otherwise the smallest
    ground-floor room that fits a 2.5 × 3 m U-stair. The stair must stay inside every floor. */
+/* What a room is, from its name (any of the three languages); '' when the name says nothing. */
+const ROOM_KINDS = [
+  ['bath', /حەمام|حمام|تەوالێت|تەوالیت|ئاودەست|سەرئاو|توالیت|تواليت|مرحاض|دورة|\bbath|toilet|shower|\bwc\b/i],
+  ['kitchen', /چێشتخانە|مەتبەخ|موتبەق|مطبخ|kitchen/i],
+  ['other', /ڕاڕەو|کۆگا|پەیژە|قادرمە|گەراج|ممر|مخزن|درج|سلم|كراج|corridor|storage|stair|garage/i],     // no air conditioner here
+];
+const roomKind = name => { const s = (name || '').replace(/[\u064B-\u0652]/g, ''); const k = ROOM_KINDS.find(([, re]) => re.test(s)); return k ? k[0] : ''; };
+/* rooms with their real area and perimeter: touching rectangles with the same name are one room */
+function realRooms(rs){
+  const groups = [];
+  const touch = (a, b) => { const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return (ox >= 0 && oy > 0) || (oy >= 0 && ox > 0); };
+  rs.forEach(r => {
+    const hit = r.name ? groups.filter(g => g[0].name === r.name && g.some(q => touch(q, r))) : [];
+    const g = [r].concat(...hit); hit.forEach(h => groups.splice(groups.indexOf(h), 1)); groups.push(g);
+  });
+  return groups.map(g => {
+    const set = new Set(); g.forEach(r => { for (let x = r.x; x < r.x + r.w; x++) for (let y = r.y; y < r.y + r.h; y++) set.add(key(x, y)); });
+    return {name: g[0].name, kind: roomKind(g[0].name), A: set.size * U * U, P: boundaryRuns(set).reduce((s, q) => s + q.len, 0)};
+  });
+}
+
 const STAIR_NAME = /پەیژە|قادرمە|پلیکان|stair|درج|سلم/i;
 function stairSpotOf(Fs){
   const N = Fs.length; if (N < 2) return null;

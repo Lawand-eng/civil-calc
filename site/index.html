@@ -175,6 +175,18 @@
           <select id="soil"><option value="10" data-i18n="soil_10"></option><option value="15" selected data-i18n="soil_15"></option><option value="22" data-i18n="soil_22"></option></select>
         </label>
       </div>
+      <div class="grid2">
+        <label><span data-i18n="insul"></span>
+          <select id="insul"><option value="none" data-i18n="ins_none"></option><option value="roof" selected data-i18n="ins_roof"></option><option value="all" data-i18n="ins_all"></option></select>
+        </label>
+        <label><span data-i18n="sewer"></span>
+          <select id="sewer"><option value="septic" data-i18n="sw_septic"></option><option value="net" data-i18n="sw_net"></option><option value="none" data-i18n="sw_none"></option></select>
+        </label>
+        <label><span data-i18n="quality"></span>
+          <select id="quality"><option value="eco" data-i18n="q_eco"></option><option value="mid" selected data-i18n="q_mid"></option><option value="good" data-i18n="q_good"></option></select>
+        </label>
+      </div>
+      <p class="hint"><label style="display:inline"><input id="labOn" type="checkbox" checked><span data-i18n="lab_cb"></span></label></p>
       <p class="hint"><label style="display:inline"><input id="yard" type="checkbox" checked><span data-i18n="yard_cb"></span></label></p>
       <div class="grid2">
         <label><span data-i18n="cur_title"></span>
@@ -220,6 +232,11 @@
           <label><span data-i18n="p_dig"></span><input id="p_dig" type="number" value="6000"></label>
           <label><span data-i18n="p_wp"></span><input id="p_wp" type="number" value="9000"></label>
           <label><span data-i18n="p_clad"></span><input id="p_clad" type="number" value="35000"></label>
+          <label><span data-i18n="p_block2"></span><input id="p_block2" type="number" value="400"></label>
+          <label><span data-i18n="p_wtile"></span><input id="p_wtile" type="number" value="14000"></label>
+          <label><span data-i18n="p_stair"></span><input id="p_stair" type="number" value="35000"></label>
+          <label><span data-i18n="p_insR"></span><input id="p_insR" type="number" value="9000"></label>
+          <label><span data-i18n="p_insW"></span><input id="p_insW" type="number" value="12000"></label>
           <label><span data-i18n="p_win"></span><input id="p_win" type="number" value="120000"></label>
           <label><span data-i18n="p_door"></span><input id="p_door" type="number" value="175000"></label>
           <label><span data-i18n="p_mdoor"></span><input id="p_mdoor" type="number" value="650000"></label>
@@ -227,6 +244,26 @@
           <label><span data-i18n="p_elec"></span><input id="p_elec" type="number" value="22000"></label>
           <label><span data-i18n="p_plumb"></span><input id="p_plumb" type="number" value="28000"></label>
           <label><span data-i18n="p_tank"></span><input id="p_tank" type="number" value="160000"></label>
+          <label><span data-i18n="p_srail"></span><input id="p_srail" type="number" value="70000"></label>
+          <label><span data-i18n="p_san"></span><input id="p_san" type="number" value="900000"></label>
+          <label><span data-i18n="p_kit"></span><input id="p_kit" type="number" value="250000"></label>
+          <label><span data-i18n="p_ac"></span><input id="p_ac" type="number" value="750000"></label>
+        </div>
+        <h3 class="psub" data-i18n="grp_out"></h3>
+        <div class="grid2">
+          <label><span data-i18n="p_permit"></span><input id="p_permit" type="number" value="5000"></label>
+          <label><span data-i18n="p_septic"></span><input id="p_septic" type="number" value="2500000"></label>
+          <label><span data-i18n="p_sewer"></span><input id="p_sewer" type="number" value="500000"></label>
+          <label><span data-i18n="p_gate"></span><input id="p_gate" type="number" value="900000"></label>
+        </div>
+        <h3 class="psub" data-i18n="grp_lab"></h3>
+        <div class="grid2">
+          <label><span data-i18n="p_lab_frame"></span><input id="p_lab_frame" type="number" value="90000"></label>
+          <label><span data-i18n="p_lab_block"></span><input id="p_lab_block" type="number" value="7000"></label>
+          <label><span data-i18n="p_lab_gyp"></span><input id="p_lab_gyp" type="number" value="4500"></label>
+          <label><span data-i18n="p_lab_render"></span><input id="p_lab_render" type="number" value="8000"></label>
+          <label><span data-i18n="p_lab_tile"></span><input id="p_lab_tile" type="number" value="9000"></label>
+          <label><span data-i18n="p_lab_paint"></span><input id="p_lab_paint" type="number" value="2500"></label>
           <label><span data-i18n="p_labor"></span><input id="p_labor" type="number" value="0"></label>
         </div>
       </details>

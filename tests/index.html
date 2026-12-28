@@ -30,9 +30,11 @@ function ok(cond, msg){ if (!cond) throw new Error(msg || 'expected true'); }
 function near(a, b, tol, msg){ if (Math.abs(a - b) > tol) throw new Error(`${msg || ''} expected ${b} ± ${tol}, got ${a}`); }
 const room = (xm, ym, wm, hm, name = '') => ({x: xm / U, y: ym / U, w: wm / U, h: hm / U, name});
 const PRICES = {concrete: 110000, steel: 1050000, block: 450, gyp: 3500, cement: 8000, sand: 20000, gravel: 25000, tile: 15000, paint: 5000,
-  hordi: 650, dig: 6000, wp: 9000, clad: 35000, win: 120000, door: 175000, mdoor: 650000, rail: 110000, elec: 22000, plumb: 28000, tank: 160000, labor: 0};
+  hordi: 650, dig: 6000, wp: 9000, clad: 35000, win: 120000, door: 175000, mdoor: 650000, rail: 110000, elec: 22000, plumb: 28000, tank: 160000, labor: 0,
+  block2: 400, wtile: 14000, stair: 35000, insR: 9000, insW: 12000, srail: 70000, san: 900000, kit: 250000, ac: 750000, permit: 5000, septic: 2500000, sewer: 500000, gate: 900000,
+  lab_frame: 90000, lab_block: 7000, lab_gyp: 4500, lab_render: 8000, lab_tile: 9000, lab_paint: 2500};
 const OPTS = {N: 2, H: 3.2, hordi: true, T: .25, b: .25, d: .5, a: .3, ftype: 'isolated', soil: 15, dig: 1.5, raftT: .5, stripW: .9, stripD: .5,
-  blockM2: 12.5, gypKg: 11, gypBag: 25, ready: true, yard: true, stone: false, P: PRICES};
+  blockM2: 12.5, gypKg: 11, gypBag: 25, ready: true, yard: true, stone: false, insul: 'roof', sewer: 'septic', labOn: true, quality: 'mid', P: PRICES};
 const run = (plans, o = {}) => { const opt = {...OPTS, ...o, N: plans.length}; const B = buildingOf(plans, 5); return {B, e: estimate(B, opt)}; };
 const tpl = k => TEMPLATES[k];
 
@@ -139,6 +141,44 @@ test('labour line appears only when it has a price', () => {
   ok(run([tpl(150)], {P: {...PRICES, labor: 50000}}).e.groups.some(g => g.list.some(m => m.k === 'labor')));
 });
 
+/* ---------- wet rooms, labour, finish level, money by phase ---------- */
+const item = (e, k) => e.groups.flatMap(g => g.list).find(m => m.k === k);
+test('room names are understood in three languages', () => {
+  for (const l of ['ckb', 'en', 'ar']){
+    const kinds = ['r_bath', 'r_bath2', 'r_wc', 'r_kitchen', 'r_corr', 'r_store', 'r_hall', 'r_bed', 'r_kids', 'r_guest', 'r_office'].map(k => roomKind(I18N[l][k])).join();
+    ok(kinds === 'bath,bath,bath,kitchen,other,other,,,,,', l + ': ' + kinds);
+  }
+});
+test('wall tiles, fittings and cabinets of a known 3×2 m bathroom and 4×4 m kitchen', () => {
+  const {e} = run([[room(0, 0, 3, 2, 'Bathroom'), room(3, 0, 4, 4, 'Kitchen'), room(0, 2, 3, 2, 'Bedroom')]]);
+  ok(!e.wet.assumed && e.wet.baths === 1 && e.wet.kits === 1 && e.wet.ac === 0, JSON.stringify(e.wet));
+  near(item(e, 'kit').q, 16 * .45, 1e-9); near(item(e, 'wtile').q, (10 * 2.6 - .9 * 2.1 + 7.2 * 1.6) * 1.1, 1e-6);
+});
+test('touching pieces with the same name are one bathroom; separate ones are two', () => {
+  ok(realRooms([room(0, 0, 2, 2, 'WC'), room(2, 0, 2, 1, 'WC')]).length === 1); ok(realRooms([room(0, 0, 2, 2, 'WC'), room(5, 0, 2, 2, 'WC')]).length === 2);
+  near(realRooms([room(0, 0, 2, 2, 'WC'), room(2, 0, 2, 1, 'WC')])[0].P, 12, 1e-9);
+});
+test('a plan without room names still gets bathrooms and one kitchen, marked as assumed', () => {
+  const {e} = run([quickRooms(15, 10), quickRooms(15, 10)]); ok(e.wet.assumed && e.wet.baths === 4 && e.wet.kits === 1, JSON.stringify(e.wet));
+});
+test('money by phase adds up to the total, also with site-mixed concrete', () => {
+  for (const o of [{}, {ready: false}, {yard: false, hordi: false}, {ftype: 'raft', stone: true, insul: 'all'}, {ftype: 'strip', labOn: false, P: {...PRICES, labor: 30000}}]) for (const n of [1, 3]){
+    const {e} = run(Array(n).fill(tpl(150)), o); near(e.phases.reduce((s, p) => s + p.c, 0), e.total, 1, JSON.stringify(o));
+  }
+});
+test('finish level changes finishes only: economy < medium < high, same structure and labour', () => {
+  const [a, b, c] = ['eco', 'mid', 'good'].map(quality => run([tpl(150), tpl(150)], {quality}).e), g = (e, k) => e.groups.find(x => x.k === k).sum;
+  ok(a.total < b.total && b.total < c.total); for (const k of ['struct', 'lab']) ok(g(a, k) === g(b, k) && g(b, k) === g(c, k), k);
+});
+test('insulation, sewage and one-floor houses add only the lines they should', () => {
+  const {e} = run([tpl(150)], {insul: 'none', sewer: 'none', yard: false});
+  for (const k of ['insR', 'insW', 'septic', 'sewer', 'gate', 'stairtile', 'srail']) ok(!item(e, k), k);
+  const f2 = run([tpl(150), tpl(150)], {insul: 'all', sewer: 'net'}).e; for (const k of ['insR', 'insW', 'sewer', 'gate', 'stairtile', 'srail']) ok(item(f2, k).c > 0, k);
+});
+test('no quantity, price or cost is missing or negative', () => {
+  for (const o of [{}, {ready: false, insul: 'all', stone: true}, {ftype: 'strip', yard: false}]) run([tpl(200), tpl(200)], o).e.groups.forEach(g => g.list.forEach(m => ok(m.q >= 0 && isFinite(m.c) && m.c >= 0, m.k)));
+});
+
 /* ---------- columns and warnings ---------- */
 test('columns grow with load and never exceed the allowed stress', () => {
   for (const n of [1, 2, 3, 5, 8]){
@@ -231,9 +271,9 @@ test('every Kurdish text has an English and an Arabic version', () => {
   ok(!miss.length, 'missing ' + miss.join(', '));
 });
 test('every text the results use exists', () => {
-  const {e} = run([tpl(150), tpl(150)], {stone: true, P: {...PRICES, labor: 1}});
+  const {e} = run([tpl(150), tpl(150)], {stone: true, insul: 'all', P: {...PRICES, labor: 1}});
   const keys = [...e.groups.flatMap(g => ['grp_' + g.k, ...g.list.flatMap(m => ['m_' + m.k, 'un_' + m.u])]),
-                ...e.rows.map(r => r.k === 'found' ? 'e_found_iso' : 'e_' + r.k), ...e.timeline.rows.map(r => 'tl_' + r.k)];
+                ...e.rows.map(r => r.k === 'found' ? 'e_found_iso' : 'e_' + r.k), ...e.timeline.rows.map(r => 'tl_' + r.k), ...e.phases.map(p => 'ph_' + p.k), 'm_sewer'];
   const miss = keys.filter(k => !(k in I18N.ckb));
   ok(!miss.length, 'missing ' + miss.join(', '));
 });
